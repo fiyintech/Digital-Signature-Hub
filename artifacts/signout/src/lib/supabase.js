@@ -1,16 +1,26 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const rawUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
-if (!supabaseUrl || !supabaseAnonKey) {
+if (!rawUrl || !supabaseAnonKey) {
   console.warn(
     "[SignOut] Supabase credentials are not configured. " +
-    "Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as secrets."
+      "Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as secrets."
   );
 }
 
-export const supabase = createClient(
-  supabaseUrl || "https://placeholder.supabase.co",
-  supabaseAnonKey || "placeholder-anon-key"
-);
+// Normalize the URL: keep only the scheme+host so supabase-js can safely
+// append /rest/v1, /auth/v1, etc. This handles cases where the user pastes
+// the full REST endpoint (e.g. https://xxx.supabase.co/rest/v1/) instead of
+// just the project base URL (https://xxx.supabase.co).
+let supabaseUrl = "https://placeholder.supabase.co";
+if (rawUrl) {
+  try {
+    supabaseUrl = new URL(rawUrl).origin;
+  } catch {
+    console.error("[SignOut] VITE_SUPABASE_URL is not a valid URL:", rawUrl);
+  }
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey || "placeholder-anon-key");

@@ -5,13 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format } from "date-fns";
 import { PenTool, MapPin, GraduationCap, Calendar, CheckCircle2 } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  useGetSignatures,
-  getGetSignaturesQueryKey,
-  useCreateSignature
-} from "@workspace/api-client-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getProfile } from "@/lib/profiles";
+import { getSignatures, createSignature } from "@/lib/signatures";
 import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
@@ -36,9 +32,11 @@ const signatureFormSchema = z.object({
   }),
   message: z.string().optional(),
   signatureDataUrl: z.string().min(1, {
-    message: "Please provide a signature.",
+    message: "Please draw your signature above.",
   }),
 });
+
+type SignatureFormValues = z.infer<typeof signatureFormSchema>;
 
 export function UserSignaturePage() {
   const params = useParams();
@@ -53,14 +51,37 @@ export function UserSignaturePage() {
     enabled: !!username,
   });
 
-  const { data: signatures, isLoading: isLoadingSignatures } = useGetSignatures(
-    username,
-    { query: { enabled: !!username, queryKey: getGetSignaturesQueryKey(username) } }
-  );
+  const { data: signatures, isLoading: isLoadingSignatures } = useQuery({
+    queryKey: ["signatures", username],
+    queryFn: () => getSignatures(username),
+    enabled: !!username && !!user,
+  });
 
-  const createSignature = useCreateSignature();
+  const submitSignature = useMutation({
+    mutationFn: (values: SignatureFormValues) =>
+      createSignature(username, {
+        signerName: values.signerName,
+        message: values.message,
+        signatureDataUrl: values.signatureDataUrl,
+      }),
+    onSuccess: () => {
+      toast({
+        title: "Signature added!",
+        description: "Thanks for leaving your mark.",
+      });
+      setHasSigned(true);
+      queryClient.invalidateQueries({ queryKey: ["signatures", username] });
+    },
+    onError: (err: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Something went wrong.",
+        description: err.message || "Failed to add signature.",
+      });
+    },
+  });
 
-  const form = useForm<z.infer<typeof signatureFormSchema>>({
+  const form = useForm<SignatureFormValues>({
     resolver: zodResolver(signatureFormSchema),
     defaultValues: {
       signerName: "",
@@ -69,28 +90,8 @@ export function UserSignaturePage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof signatureFormSchema>) {
-    createSignature.mutate(
-      { username, data: values },
-      {
-        onSuccess: () => {
-          toast({
-            title: "Signature added!",
-            description: "Thanks for leaving your mark.",
-          });
-          setHasSigned(true);
-          // Refresh the gallery
-          queryClient.invalidateQueries({ queryKey: getGetSignaturesQueryKey(username) });
-        },
-        onError: (error) => {
-          toast({
-            variant: "destructive",
-            title: "Uh oh! Something went wrong.",
-            description: error.error || "Failed to add signature.",
-          });
-        },
-      }
-    );
+  function onSubmit(values: SignatureFormValues) {
+    submitSignature.mutate(values);
   }
 
   if (isLoadingUser) {
@@ -140,7 +141,7 @@ export function UserSignaturePage() {
             {user.bio}
           </p>
         )}
-        
+
         <div className="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">
           {user.school && (
             <div className="flex items-center gap-1.5 bg-secondary/50 px-3 py-1.5 rounded-full">
@@ -173,8 +174,8 @@ export function UserSignaturePage() {
               <p className="text-muted-foreground">
                 Your signature has been added to {user.full_name}'s book. It will be cherished!
               </p>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="mt-4"
                 onClick={() => {
                   setHasSigned(false);
@@ -193,14 +194,16 @@ export function UserSignaturePage() {
                 <PenTool className="h-5 w-5 text-primary" />
                 <h2 className="text-xl font-serif font-semibold text-primary">Leave a mark</h2>
               </div>
-              
+
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                   <div className="space-y-2">
                     <FormLabel className="text-base">Draw your signature</FormLabel>
-                    <SignatureCanvas 
-                      onCanvasChange={(dataUrl) => form.setValue("signatureDataUrl", dataUrl, { shouldValidate: true })} 
-                      disabled={createSignature.isPending}
+                    <SignatureCanvas
+                      onCanvasChange={(dataUrl) =>
+                        form.setValue("signatureDataUrl", dataUrl, { shouldValidate: true })
+                      }
+                      disabled={submitSignature.isPending}
                     />
                     {form.formState.errors.signatureDataUrl && (
                       <p className="text-sm font-medium text-destructive mt-2">
@@ -217,13 +220,19 @@ export function UserSignaturePage() {
                         <FormItem>
                           <FormLabel>Your Name</FormLabel>
                           <FormControl>
-                            <Input placeholder="John Doe" className="bg-background" {...field} disabled={createSignature.isPending} data-testid="input-signer-name" />
+                            <Input
+                              placeholder="John Doe"
+                              className="bg-background"
+                              {...field}
+                              disabled={submitSignature.isPending}
+                              data-testid="input-signer-name"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    
+
                     <FormField
                       control={form.control}
                       name="message"
@@ -231,11 +240,11 @@ export function UserSignaturePage() {
                         <FormItem>
                           <FormLabel>Message (Optional)</FormLabel>
                           <FormControl>
-                            <Textarea 
-                              placeholder="Write a little note..." 
-                              className="resize-none h-24 bg-background" 
-                              {...field} 
-                              disabled={createSignature.isPending}
+                            <Textarea
+                              placeholder="Write a little note..."
+                              className="resize-none h-24 bg-background"
+                              {...field}
+                              disabled={submitSignature.isPending}
                               data-testid="input-signer-message"
                             />
                           </FormControl>
@@ -245,13 +254,13 @@ export function UserSignaturePage() {
                     />
                   </div>
 
-                  <Button 
-                    type="submit" 
-                    className="w-full h-12 text-base font-medium" 
-                    disabled={createSignature.isPending}
+                  <Button
+                    type="submit"
+                    className="w-full h-12 text-base font-medium"
+                    disabled={submitSignature.isPending}
                     data-testid="button-submit-signature"
                   >
-                    {createSignature.isPending ? "Adding signature..." : "Sign Book"}
+                    {submitSignature.isPending ? "Adding signature..." : "Sign Book"}
                   </Button>
                 </form>
               </Form>
@@ -267,7 +276,7 @@ export function UserSignaturePage() {
         <div className="flex items-center justify-between px-2">
           <h2 className="text-2xl font-serif font-bold text-primary">Signatures</h2>
           <span className="text-sm font-medium text-muted-foreground bg-secondary px-3 py-1 rounded-full">
-            {signatures?.length || 0} entries
+            {signatures?.length ?? 0} entries
           </span>
         </div>
 
@@ -280,29 +289,36 @@ export function UserSignaturePage() {
         ) : signatures && signatures.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {signatures.map((sig) => (
-              <Card key={sig.id} className="overflow-hidden border-border/40 shadow-sm bg-card/50 hover:bg-card transition-colors duration-300">
+              <Card
+                key={sig.id}
+                className="overflow-hidden border-border/40 shadow-sm bg-card/50 hover:bg-card transition-colors duration-300"
+              >
                 <div className="aspect-[2/1] w-full border-b border-border/30 p-4 flex items-center justify-center bg-background/50 relative">
-                  <div className="absolute inset-0 opacity-[0.03] pointer-events-none" 
-                       style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}>
-                  </div>
-                  {/* The actual signature image */}
-                  <img 
-                    src={sig.signatureDataUrl} 
-                    alt={`Signature by ${sig.signerName}`} 
-                    className="max-w-full max-h-full object-contain filter dark:invert dark:hue-rotate-180" 
+                  <div
+                    className="absolute inset-0 opacity-[0.03] pointer-events-none"
+                    style={{
+                      backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+                    }}
+                  />
+                  <img
+                    src={sig.signature_data_url}
+                    alt={`Signature by ${sig.signer_name}`}
+                    className="max-w-full max-h-full object-contain filter dark:invert dark:hue-rotate-180"
                     draggable={false}
                   />
                 </div>
                 <CardContent className="p-6 space-y-4">
                   <div>
-                    <h4 className="font-serif font-bold text-lg text-primary">{sig.signerName}</h4>
+                    <h4 className="font-serif font-bold text-lg text-primary">{sig.signer_name}</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {format(new Date(sig.createdAt), "MMMM d, yyyy")}
+                      {format(new Date(sig.created_at), "MMMM d, yyyy")}
                     </p>
                   </div>
                   {sig.message && (
                     <div className="relative">
-                      <span className="text-4xl text-primary/10 font-serif absolute -top-4 -left-2 select-none">"</span>
+                      <span className="text-4xl text-primary/10 font-serif absolute -top-4 -left-2 select-none">
+                        "
+                      </span>
                       <p className="text-foreground italic font-serif leading-relaxed relative z-10 pl-4">
                         {sig.message}
                       </p>
@@ -315,7 +331,9 @@ export function UserSignaturePage() {
         ) : (
           <div className="py-20 text-center border-2 border-dashed border-border/60 rounded-2xl bg-card/20">
             <p className="text-xl font-serif text-muted-foreground mb-2">No signatures yet.</p>
-            <p className="text-sm text-muted-foreground">Be the first to sign {user.full_name}'s book!</p>
+            <p className="text-sm text-muted-foreground">
+              Be the first to sign {user.full_name}'s book!
+            </p>
           </div>
         )}
       </div>

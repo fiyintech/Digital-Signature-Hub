@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "SignOut"
+version = "1.0.0"
+id = "artifacts/signout"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22031
+
+[services.development]
+run = "pnpm --filter @workspace/signout run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/signout", "run", "build" ]
+publicDir = "artifacts/signout/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22031"
+BASE_PATH = "/"

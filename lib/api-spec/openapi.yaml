@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SignOut API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User profile operations
+  - name: signatures
+    description: Signature operations
 paths:
   /healthz:
     get:
@@ -24,6 +27,137 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users/search:
+    get:
+      operationId: searchUsers
+      tags: [users]
+      summary: Search users
+      description: Search users by name, username, or school
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Search query
+      responses:
+        "200":
+          description: List of matching users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users:
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "409":
+          description: Username already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{username}:
+    get:
+      operationId: getUserByUsername
+      tags: [users]
+      summary: Get user by username
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserWithStats"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{username}/signatures:
+    get:
+      operationId: getSignatures
+      tags: [signatures]
+      summary: Get signatures for a user
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of signatures
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Signature"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      operationId: createSignature
+      tags: [signatures]
+      summary: Add a signature to a user's page
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignatureInput"
+      responses:
+        "201":
+          description: Created signature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Signature"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +168,107 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        username:
+          type: string
+        school:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - fullName
+        - username
+        - createdAt
+
+    UserWithStats:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        username:
+          type: string
+        school:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        signatureCount:
+          type: integer
+      required:
+        - id
+        - fullName
+        - username
+        - createdAt
+        - signatureCount
+
+    UserInput:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+          pattern: "^[a-zA-Z0-9_]+$"
+        school:
+          type: string
+        country:
+          type: string
+      required:
+        - fullName
+        - username
+
+    Signature:
+      type: object
+      properties:
+        id:
+          type: integer
+        signerName:
+          type: string
+        message:
+          type: ["string", "null"]
+        signatureDataUrl:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - signerName
+        - signatureDataUrl
+        - createdAt
+
+    SignatureInput:
+      type: object
+      properties:
+        signerName:
+          type: string
+          minLength: 1
+        message:
+          type: string
+        signatureDataUrl:
+          type: string
+          minLength: 1
+      required:
+        - signerName
+        - signatureDataUrl

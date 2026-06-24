@@ -5,14 +5,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format } from "date-fns";
 import { PenTool, MapPin, GraduationCap, Calendar, CheckCircle2 } from "lucide-react";
-import { 
-  useGetUserByUsername, 
-  getGetUserByUsernameQueryKey,
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
   useGetSignatures,
   getGetSignaturesQueryKey,
   useCreateSignature
 } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { getProfile } from "@/lib/profiles";
 import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
@@ -48,10 +47,11 @@ export function UserSignaturePage() {
   const queryClient = useQueryClient();
   const [hasSigned, setHasSigned] = useState(false);
 
-  const { data: user, isLoading: isLoadingUser, error: userError } = useGetUserByUsername(
-    username,
-    { query: { enabled: !!username, queryKey: getGetUserByUsernameQueryKey(username) } }
-  );
+  const { data: user, isLoading: isLoadingUser, error: userError } = useQuery({
+    queryKey: ["profile", username],
+    queryFn: () => getProfile(username),
+    enabled: !!username,
+  });
 
   const { data: signatures, isLoading: isLoadingSignatures } = useGetSignatures(
     username,
@@ -128,12 +128,18 @@ export function UserSignaturePage() {
       <div className="text-center space-y-6 max-w-2xl mx-auto">
         <div className="space-y-2">
           <h1 className="text-4xl md:text-6xl font-serif font-bold tracking-tight text-primary">
-            {user.fullName}'s Book
+            {user.full_name}'s Book
           </h1>
           <p className="text-lg text-muted-foreground font-medium">
             @{user.username}
           </p>
         </div>
+
+        {user.bio && (
+          <p className="text-base text-foreground/70 font-serif italic max-w-lg mx-auto leading-relaxed">
+            {user.bio}
+          </p>
+        )}
         
         <div className="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">
           {user.school && (
@@ -150,7 +156,7 @@ export function UserSignaturePage() {
           )}
           <div className="flex items-center gap-1.5 bg-secondary/50 px-3 py-1.5 rounded-full">
             <Calendar className="h-4 w-4 text-primary" />
-            <span>Joined {format(new Date(user.createdAt), "MMM yyyy")}</span>
+            <span>Joined {format(new Date(user.created_at), "MMM yyyy")}</span>
           </div>
         </div>
       </div>
@@ -165,7 +171,7 @@ export function UserSignaturePage() {
               </div>
               <h3 className="text-2xl font-serif font-semibold text-primary">Signature added!</h3>
               <p className="text-muted-foreground">
-                Your signature has been added to {user.fullName}'s book. It will be cherished!
+                Your signature has been added to {user.full_name}'s book. It will be cherished!
               </p>
               <Button 
                 variant="outline" 
@@ -309,7 +315,7 @@ export function UserSignaturePage() {
         ) : (
           <div className="py-20 text-center border-2 border-dashed border-border/60 rounded-2xl bg-card/20">
             <p className="text-xl font-serif text-muted-foreground mb-2">No signatures yet.</p>
-            <p className="text-sm text-muted-foreground">Be the first to sign {user.fullName}'s book!</p>
+            <p className="text-sm text-muted-foreground">Be the first to sign {user.full_name}'s book!</p>
           </div>
         )}
       </div>

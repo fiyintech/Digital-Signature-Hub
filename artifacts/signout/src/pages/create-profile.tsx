@@ -1,9 +1,9 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { BookOpen } from "lucide-react";
-import { useCreateUser } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,55 +16,83 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { checkUsernameAvailable, createProfile } from "@/lib/profiles";
 
 const formSchema = z.object({
   fullName: z.string().min(2, {
     message: "Full name must be at least 2 characters.",
   }),
-  username: z.string()
+  username: z
+    .string()
     .min(3, { message: "Username must be at least 3 characters." })
-    .regex(/^[a-zA-Z0-9_]+$/, { message: "Username can only contain letters, numbers, and underscores." }),
+    .regex(/^[a-zA-Z0-9_]+$/, {
+      message: "Username can only contain letters, numbers, and underscores.",
+    }),
   school: z.string().optional(),
   country: z.string().optional(),
+  bio: z.string().max(200, { message: "Bio must be 200 characters or less." }).optional(),
 });
+
+type FormValues = z.infer<typeof formSchema>;
 
 export function CreateProfile() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const createUser = useCreateUser();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       fullName: "",
       username: "",
       school: "",
       country: "",
+      bio: "",
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    createUser.mutate(
-      { data: values },
-      {
-        onSuccess: (user) => {
-          toast({
-            title: "Profile created!",
-            description: "Your digital signature book is ready.",
-          });
-          setLocation(`/@${user.username}`);
-        },
-        onError: (error) => {
-          toast({
-            variant: "destructive",
-            title: "Uh oh! Something went wrong.",
-            description: error.error || "Failed to create profile.",
-          });
-        },
+  async function onSubmit(values: FormValues) {
+    setIsSubmitting(true);
+    try {
+      const available = await checkUsernameAvailable(values.username);
+      if (!available) {
+        form.setError("username", {
+          type: "manual",
+          message: "This username is already taken. Please choose another.",
+        });
+        return;
       }
-    );
+
+      await createProfile(values);
+
+      toast({
+        title: "Profile created!",
+        description: "Your digital signature book is ready.",
+      });
+
+      setLocation(`/@${values.username.toLowerCase()}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to create profile.";
+      if (message === "Username already taken") {
+        form.setError("username", {
+          type: "manual",
+          message: "This username is already taken. Please choose another.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Something went wrong.",
+          description: message,
+        });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   }
+
+  const bioValue = form.watch("bio") ?? "";
 
   return (
     <div className="container max-w-2xl mx-auto px-4 py-12 md:py-24">
@@ -90,12 +118,18 @@ export function CreateProfile() {
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Jane Doe" className="bg-background" {...field} data-testid="input-fullname" />
+                      <Input
+                        placeholder="Jane Doe"
+                        className="bg-background"
+                        {...field}
+                        data-testid="input-fullname"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="username"
@@ -107,16 +141,22 @@ export function CreateProfile() {
                         <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
                           <span className="text-muted-foreground sm:text-sm">@</span>
                         </div>
-                        <Input placeholder="janedoe" className="pl-8 bg-background" {...field} data-testid="input-username" />
+                        <Input
+                          placeholder="janedoe"
+                          className="pl-8 bg-background"
+                          {...field}
+                          data-testid="input-username"
+                        />
                       </div>
                     </FormControl>
                     <FormDescription>
-                      This will be your unique URL: signout.app/@{field.value || "username"}
+                      Your unique URL: signout.app/@{field.value || "username"}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField
                   control={form.control}
@@ -125,7 +165,12 @@ export function CreateProfile() {
                     <FormItem>
                       <FormLabel>School (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="University of..." className="bg-background" {...field} data-testid="input-school" />
+                        <Input
+                          placeholder="University of..."
+                          className="bg-background"
+                          {...field}
+                          data-testid="input-school"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -138,21 +183,50 @@ export function CreateProfile() {
                     <FormItem>
                       <FormLabel>Country (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="United States" className="bg-background" {...field} data-testid="input-country" />
+                        <Input
+                          placeholder="United States"
+                          className="bg-background"
+                          {...field}
+                          data-testid="input-country"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
-              <div className="pt-6">
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 text-base font-medium" 
-                  disabled={createUser.isPending}
+
+              <FormField
+                control={form.control}
+                name="bio"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Bio (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="A little something about yourself..."
+                        className="bg-background resize-none"
+                        rows={3}
+                        {...field}
+                        data-testid="input-bio"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-right">
+                      {bioValue.length}/200
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="pt-2">
+                <Button
+                  type="submit"
+                  className="w-full h-12 text-base font-medium"
+                  disabled={isSubmitting}
                   data-testid="button-submit-profile"
                 >
-                  {createUser.isPending ? "Creating..." : "Create Profile"}
+                  {isSubmitting ? "Creating..." : "Create Profile"}
                 </Button>
               </div>
             </form>

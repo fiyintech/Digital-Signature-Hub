@@ -1,28 +1,26 @@
-import { supabase } from "./supabase";
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export async function getSignatures(username) {
-  const { data, error } = await supabase
-    .from("signatures")
-    .select("id, signer_name, message, signature_data_url, created_at")
-    .eq("profile_username", username.toLowerCase())
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  const res = await fetch(`${BASE}/api/users/${encodeURIComponent(username.toLowerCase())}/signatures`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+  return res.json();
 }
 
 export async function createSignature(username, { signerName, message, signatureDataUrl }) {
-  const { data, error } = await supabase
-    .from("signatures")
-    .insert({
-      profile_username: username.toLowerCase(),
-      signer_name: signerName,
-      message: message || null,
-      signature_data_url: signatureDataUrl,
-    })
-    .select()
-    .single();
-
-  if (error) throw new Error(error.message);
-  return data;
+  const res = await fetch(
+    `${BASE}/api/users/${encodeURIComponent(username.toLowerCase())}/signatures`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ signerName, message: message || undefined, signatureDataUrl }),
+    }
+  );
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+  return res.json();
 }

@@ -8,6 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+function avatarUrl(fullName: string) {
+  return `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(fullName)}&backgroundColor=1e3a5f&fontColor=ffffff&radius=50`;
+}
+
 export function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -63,11 +67,14 @@ export function Home() {
               Array.from({ length: 6 }).map((_, i) => (
                 <Card key={i} className="overflow-hidden border-border/40 shadow-sm">
                   <CardContent className="p-6 space-y-4">
-                    <div className="space-y-2">
-                      <Skeleton className="h-5 w-2/3" />
-                      <Skeleton className="h-4 w-1/3" />
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-12 w-12 rounded-full flex-shrink-0" />
+                      <div className="space-y-2 flex-1">
+                        <Skeleton className="h-5 w-2/3" />
+                        <Skeleton className="h-4 w-1/3" />
+                      </div>
                     </div>
-                    <div className="space-y-2 pt-4">
+                    <div className="space-y-2 pt-2">
                       <Skeleton className="h-3 w-1/2" />
                       <Skeleton className="h-3 w-2/5" />
                     </div>
@@ -75,35 +82,58 @@ export function Home() {
                 </Card>
               ))
             ) : users && users.length > 0 ? (
-              users.map((user) => (
+              users.map((user: {
+                id: number; fullName: string; username: string;
+                school?: string | null; country?: string | null;
+                graduationYear?: number | null; photoUrl?: string | null;
+                signatureCount: number;
+              }) => (
                 <Link key={user.id} href={`/@${user.username}`}>
                   <Card className="overflow-hidden border-border/40 shadow-sm hover:shadow-md transition-all duration-300 hover:border-primary/30 group cursor-pointer h-full flex flex-col bg-card/50 hover:bg-card">
                     <CardContent className="p-6 flex flex-col h-full flex-1">
-                      <div className="mb-4">
-                        <h3 className="font-serif font-bold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-1">
-                          {user.full_name}
-                        </h3>
-                        <p className="text-sm text-muted-foreground font-medium">
-                          @{user.username}
-                        </p>
+                      <div className="flex items-center gap-3 mb-4">
+                        <img
+                          src={user.photoUrl || avatarUrl(user.fullName)}
+                          alt={user.fullName}
+                          className="h-12 w-12 rounded-full object-cover flex-shrink-0 ring-2 ring-border/40"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = avatarUrl(user.fullName);
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <h3 className="font-serif font-bold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                            {user.fullName}
+                          </h3>
+                          <p className="text-sm text-muted-foreground font-medium">
+                            @{user.username}
+                            {user.graduationYear && (
+                              <span className="ml-1.5 text-xs text-muted-foreground/70">· '{String(user.graduationYear).slice(-2)}</span>
+                            )}
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="mt-auto pt-4 space-y-2 border-t border-border/30">
+                      <div className="mt-auto pt-4 space-y-1.5 border-t border-border/30">
                         {user.school && (
                           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/40 inline-block" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary/40 inline-block flex-shrink-0" />
                             <span className="line-clamp-1">{user.school}</span>
                           </div>
                         )}
                         {user.country && (
                           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-secondary-foreground/30 inline-block" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-secondary-foreground/30 inline-block flex-shrink-0" />
                             <span className="line-clamp-1">{user.country}</span>
                           </div>
                         )}
-                        <div className="text-xs font-medium text-primary flex items-center gap-1 pt-2 opacity-0 group-hover:opacity-100 transition-opacity translate-y-1 group-hover:translate-y-0 duration-300">
-                          <PenLine className="h-3.5 w-3.5" />
-                          Sign their book &rarr;
+                        <div className="flex items-center justify-between pt-2">
+                          <span className="text-xs text-muted-foreground">
+                            {user.signatureCount} {user.signatureCount === 1 ? "signature" : "signatures"}
+                          </span>
+                          <span className="text-xs font-medium text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <PenLine className="h-3.5 w-3.5" />
+                            Sign &rarr;
+                          </span>
                         </div>
                       </div>
                     </CardContent>

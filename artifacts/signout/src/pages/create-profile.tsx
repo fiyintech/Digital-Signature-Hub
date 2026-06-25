@@ -20,10 +20,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { checkUsernameAvailable, createProfile } from "@/lib/profiles";
 
+const currentYear = new Date().getFullYear();
+
 const formSchema = z.object({
-  fullName: z.string().min(2, {
-    message: "Full name must be at least 2 characters.",
-  }),
+  fullName: z.string().min(2, { message: "Full name must be at least 2 characters." }),
   username: z
     .string()
     .min(3, { message: "Username must be at least 3 characters." })
@@ -33,6 +33,18 @@ const formSchema = z.object({
   school: z.string().optional(),
   country: z.string().optional(),
   bio: z.string().max(200, { message: "Bio must be 200 characters or less." }).optional(),
+  graduationYear: z
+    .string()
+    .optional()
+    .refine((v) => !v || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= currentYear + 10), {
+      message: "Enter a valid 4-digit year.",
+    }),
+  photoUrl: z
+    .string()
+    .optional()
+    .refine((v) => !v || /^https?:\/\/.+/.test(v), {
+      message: "Must be a valid URL starting with http:// or https://",
+    }),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -50,6 +62,8 @@ export function CreateProfile() {
       school: "",
       country: "",
       bio: "",
+      graduationYear: "",
+      photoUrl: "",
     },
   });
 
@@ -65,7 +79,15 @@ export function CreateProfile() {
         return;
       }
 
-      await createProfile(values);
+      await createProfile({
+        fullName: values.fullName,
+        username: values.username,
+        school: values.school || undefined,
+        country: values.country || undefined,
+        bio: values.bio || undefined,
+        graduationYear: values.graduationYear ? Number(values.graduationYear) : undefined,
+        photoUrl: values.photoUrl || undefined,
+      });
 
       toast({
         title: "Profile created!",
@@ -111,6 +133,28 @@ export function CreateProfile() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              {/* Photo URL */}
+              <FormField
+                control={form.control}
+                name="photoUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Profile Photo URL (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://example.com/photo.jpg"
+                        className="bg-background"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Link to a photo. Leave blank to use an auto-generated avatar.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name="fullName"
@@ -195,6 +239,26 @@ export function CreateProfile() {
                   )}
                 />
               </div>
+
+              <FormField
+                control={form.control}
+                name="graduationYear"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Graduation Year (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={String(currentYear)}
+                        className="bg-background"
+                        maxLength={4}
+                        {...field}
+                        data-testid="input-graduation-year"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}

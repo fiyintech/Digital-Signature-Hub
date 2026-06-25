@@ -4,7 +4,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format } from "date-fns";
-import { PenTool, MapPin, GraduationCap, Calendar, CheckCircle2 } from "lucide-react";
+import {
+  PenTool, MapPin, GraduationCap, Calendar, CheckCircle2,
+  Share2, Copy, Check, PenLine,
+} from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getProfile } from "@/lib/profiles";
 import { getSignatures, createSignature } from "@/lib/signatures";
@@ -12,12 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,33 +24,79 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SignatureCanvas } from "@/components/signature-canvas";
 
+function avatarUrl(fullName: string) {
+  return `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(fullName)}&backgroundColor=1e3a5f&fontColor=ffffff&radius=50`;
+}
+
 const signatureFormSchema = z.object({
-  signerName: z.string().min(2, {
-    message: "Name must be at least 2 characters.",
-  }),
+  signerName: z.string().min(2, { message: "Name must be at least 2 characters." }),
   message: z.string().optional(),
-  signatureDataUrl: z.string().min(1, {
-    message: "Please draw your signature above.",
-  }),
+  signatureDataUrl: z.string().min(1, { message: "Please draw your signature above." }),
 });
 
 type SignatureFormValues = z.infer<typeof signatureFormSchema>;
 
+type Profile = {
+  id: number; fullName: string; username: string;
+  school?: string | null; country?: string | null;
+  bio?: string | null; graduationYear?: number | null;
+  photoUrl?: string | null; signatureCount: number; createdAt: string;
+};
+
+type Signature = {
+  id: number; signerName: string; message?: string | null;
+  signatureDataUrl: string; createdAt: string;
+};
+
+function ShareButton({ username }: { username: string }) {
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+
+  async function handleShare() {
+    const url = `${window.location.origin}/@${username}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Sign ${username}'s book on SignOut`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        toast({ title: "Link copied!", description: "Share it with your friends." });
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        toast({ title: "Link copied!", description: "Share it with your friends." });
+      } catch {
+        toast({ variant: "destructive", title: "Couldn't copy link." });
+      }
+    }
+  }
+
+  return (
+    <Button variant="outline" size="sm" onClick={handleShare} className="gap-2 h-9 px-4">
+      {copied ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
+      {copied ? "Copied!" : "Share"}
+    </Button>
+  );
+}
+
 export function UserSignaturePage() {
   const params = useParams<{ username: string }>();
-  // Route is /:username — strip leading "@" so "/@johndoe" → username "johndoe"
   const username = (params.username ?? "").replace(/^@/, "");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hasSigned, setHasSigned] = useState(false);
 
-  const { data: user, isLoading: isLoadingUser, error: userError } = useQuery({
+  const { data: user, isLoading: isLoadingUser, error: userError } = useQuery<Profile | null>({
     queryKey: ["profile", username],
     queryFn: () => getProfile(username),
     enabled: !!username,
   });
 
-  const { data: signatures, isLoading: isLoadingSignatures } = useQuery({
+  const { data: signatures, isLoading: isLoadingSignatures } = useQuery<Signature[]>({
     queryKey: ["signatures", username],
     queryFn: () => getSignatures(username),
     enabled: !!username && !!user,
@@ -66,12 +110,10 @@ export function UserSignaturePage() {
         signatureDataUrl: values.signatureDataUrl,
       }),
     onSuccess: () => {
-      toast({
-        title: "Signature added!",
-        description: "Thanks for leaving your mark.",
-      });
+      toast({ title: "Signature added!", description: "Thanks for leaving your mark." });
       setHasSigned(true);
       queryClient.invalidateQueries({ queryKey: ["signatures", username] });
+      queryClient.invalidateQueries({ queryKey: ["profile", username] });
     },
     onError: (err: Error) => {
       toast({
@@ -84,29 +126,36 @@ export function UserSignaturePage() {
 
   const form = useForm<SignatureFormValues>({
     resolver: zodResolver(signatureFormSchema),
-    defaultValues: {
-      signerName: "",
-      message: "",
-      signatureDataUrl: "",
-    },
+    defaultValues: { signerName: "", message: "", signatureDataUrl: "" },
   });
 
   function onSubmit(values: SignatureFormValues) {
     submitSignature.mutate(values);
   }
 
+  // ── Loading skeleton ──────────────────────────────────────────────────────
   if (isLoadingUser) {
     return (
-      <div className="container max-w-4xl mx-auto px-4 py-12 md:py-24 space-y-12">
-        <div className="space-y-4 max-w-2xl mx-auto text-center">
-          <Skeleton className="h-12 w-64 mx-auto" />
-          <Skeleton className="h-6 w-32 mx-auto" />
+      <div className="container max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-10">
+        {/* Profile hero skeleton */}
+        <div className="flex flex-col items-center gap-5 text-center">
+          <Skeleton className="h-28 w-28 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-48 mx-auto" />
+            <Skeleton className="h-5 w-24 mx-auto" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-24 rounded-full" />
+            <Skeleton className="h-7 w-20 rounded-full" />
+            <Skeleton className="h-7 w-28 rounded-full" />
+          </div>
         </div>
         <Skeleton className="h-[400px] w-full max-w-2xl mx-auto rounded-xl" />
       </div>
     );
   }
 
+  // ── Not found ─────────────────────────────────────────────────────────────
   if (userError || !user) {
     return (
       <div className="container max-w-3xl mx-auto px-4 py-24 text-center space-y-6">
@@ -124,82 +173,129 @@ export function UserSignaturePage() {
     );
   }
 
+  const sigCount = signatures?.length ?? user.signatureCount ?? 0;
+
+  // ── Profile page ──────────────────────────────────────────────────────────
   return (
-    <div className="container max-w-4xl mx-auto px-4 py-12 md:py-20 space-y-20">
-      {/* Profile Header */}
-      <div className="text-center space-y-6 max-w-2xl mx-auto">
-        <div className="space-y-2">
-          <h1 className="text-4xl md:text-6xl font-serif font-bold tracking-tight text-primary">
-            {user.full_name}'s Book
-          </h1>
-          <p className="text-lg text-muted-foreground font-medium">
-            @{user.username}
-          </p>
+    <div className="container max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-12">
+
+      {/* ── Profile Hero ── */}
+      <div className="flex flex-col items-center gap-5 text-center">
+        {/* Avatar */}
+        <div className="relative">
+          <img
+            src={user.photoUrl || avatarUrl(user.fullName)}
+            alt={user.fullName}
+            className="h-28 w-28 md:h-32 md:w-32 rounded-full object-cover ring-4 ring-background shadow-xl"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = avatarUrl(user.fullName);
+            }}
+          />
+          <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-1.5 ring-2 ring-background">
+            <PenLine className="h-3.5 w-3.5 text-primary-foreground" />
+          </div>
         </div>
 
+        {/* Name & username */}
+        <div className="space-y-1">
+          <h1 className="text-3xl md:text-5xl font-serif font-bold tracking-tight text-primary">
+            {user.fullName}
+          </h1>
+          <p className="text-base text-muted-foreground font-medium">@{user.username}</p>
+        </div>
+
+        {/* Bio */}
         {user.bio && (
-          <p className="text-base text-foreground/70 font-serif italic max-w-lg mx-auto leading-relaxed">
+          <p className="text-sm md:text-base text-foreground/70 font-serif italic max-w-lg leading-relaxed">
             {user.bio}
           </p>
         )}
 
-        <div className="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">
+        {/* Metadata pills */}
+        <div className="flex flex-wrap justify-center gap-2 text-sm text-muted-foreground">
+          {user.graduationYear && (
+            <div className="flex items-center gap-1.5 bg-primary/10 text-primary px-3 py-1.5 rounded-full font-semibold">
+              <GraduationCap className="h-4 w-4" />
+              <span>Class of {user.graduationYear}</span>
+            </div>
+          )}
           {user.school && (
-            <div className="flex items-center gap-1.5 bg-secondary/50 px-3 py-1.5 rounded-full">
-              <GraduationCap className="h-4 w-4 text-primary" />
+            <div className="flex items-center gap-1.5 bg-secondary/60 px-3 py-1.5 rounded-full">
+              <GraduationCap className="h-4 w-4 text-primary/70" />
               <span>{user.school}</span>
             </div>
           )}
           {user.country && (
-            <div className="flex items-center gap-1.5 bg-secondary/50 px-3 py-1.5 rounded-full">
-              <MapPin className="h-4 w-4 text-primary" />
+            <div className="flex items-center gap-1.5 bg-secondary/60 px-3 py-1.5 rounded-full">
+              <MapPin className="h-4 w-4 text-primary/70" />
               <span>{user.country}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 bg-secondary/50 px-3 py-1.5 rounded-full">
-            <Calendar className="h-4 w-4 text-primary" />
-            <span>Joined {format(new Date(user.created_at), "MMM yyyy")}</span>
+          <div className="flex items-center gap-1.5 bg-secondary/60 px-3 py-1.5 rounded-full">
+            <Calendar className="h-4 w-4 text-primary/70" />
+            <span>Joined {format(new Date(user.createdAt), "MMM yyyy")}</span>
           </div>
+        </div>
+
+        {/* Signature counter + share */}
+        <div className="flex items-center gap-4 pt-1">
+          <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 px-4 py-2 rounded-full">
+            <PenLine className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold text-primary">
+              {sigCount} {sigCount === 1 ? "signature" : "signatures"}
+            </span>
+          </div>
+          <ShareButton username={user.username} />
         </div>
       </div>
 
-      {/* Signing Area */}
-      <div className="max-w-2xl mx-auto">
+      {/* ── Sign the Book ── */}
+      <div className="max-w-2xl mx-auto w-full">
         {hasSigned ? (
           <Card className="border-primary/20 bg-primary/5 shadow-md">
-            <CardContent className="p-12 text-center space-y-6">
+            <CardContent className="p-10 md:p-14 text-center space-y-5">
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <h3 className="text-2xl font-serif font-semibold text-primary">Signature added!</h3>
               <p className="text-muted-foreground">
-                Your signature has been added to {user.full_name}'s book. It will be cherished!
+                Your signature has been added to {user.fullName}'s book. It will be cherished!
               </p>
-              <Button
-                variant="outline"
-                className="mt-4"
-                onClick={() => {
-                  setHasSigned(false);
-                  form.reset();
-                }}
-              >
-                Sign again
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => { setHasSigned(false); form.reset(); }}
+                >
+                  Sign again
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="gap-2"
+                  onClick={() => {
+                    const url = `${window.location.origin}/@${user.username}`;
+                    navigator.clipboard.writeText(url).catch(() => {});
+                    toast({ title: "Link copied!" });
+                  }}
+                >
+                  <Copy className="h-4 w-4" /> Copy link to share
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
           <Card className="border-border/50 shadow-lg relative overflow-hidden bg-card/80 backdrop-blur-sm">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/40 via-primary/80 to-primary/40" />
-            <CardContent className="p-6 md:p-8 space-y-8">
+            <CardContent className="p-5 md:p-8 space-y-7">
               <div className="flex items-center gap-3 border-b border-border/40 pb-4">
                 <PenTool className="h-5 w-5 text-primary" />
                 <h2 className="text-xl font-serif font-semibold text-primary">Leave a mark</h2>
               </div>
 
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-7">
+                  {/* Signature canvas */}
                   <div className="space-y-2">
-                    <label className="text-base font-medium leading-none">Draw your signature</label>
+                    <label className="text-sm font-medium leading-none">Draw your signature</label>
                     <SignatureCanvas
                       onCanvasChange={(dataUrl) =>
                         form.setValue("signatureDataUrl", dataUrl, { shouldValidate: true })
@@ -207,13 +303,13 @@ export function UserSignaturePage() {
                       disabled={submitSignature.isPending}
                     />
                     {form.formState.errors.signatureDataUrl && (
-                      <p className="text-sm font-medium text-destructive mt-2">
+                      <p className="text-sm font-medium text-destructive">
                         {form.formState.errors.signatureDataUrl.message}
                       </p>
                     )}
                   </div>
 
-                  <div className="grid gap-6">
+                  <div className="grid grid-cols-1 gap-5">
                     <FormField
                       control={form.control}
                       name="signerName"
@@ -243,7 +339,7 @@ export function UserSignaturePage() {
                           <FormControl>
                             <Textarea
                               placeholder="Write a little note..."
-                              className="resize-none h-24 bg-background"
+                              className="resize-none h-20 bg-background"
                               {...field}
                               disabled={submitSignature.isPending}
                               data-testid="input-signer-message"
@@ -261,7 +357,7 @@ export function UserSignaturePage() {
                     disabled={submitSignature.isPending}
                     data-testid="button-submit-signature"
                   >
-                    {submitSignature.isPending ? "Adding signature..." : "Sign Book"}
+                    {submitSignature.isPending ? "Adding signature…" : "Sign Book"}
                   </Button>
                 </form>
               </Form>
@@ -272,29 +368,30 @@ export function UserSignaturePage() {
 
       <Separator className="max-w-xs mx-auto" />
 
-      {/* Signature Gallery */}
-      <div className="space-y-8">
-        <div className="flex items-center justify-between px-2">
+      {/* ── Signature Gallery ── */}
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
           <h2 className="text-2xl font-serif font-bold text-primary">Signatures</h2>
-          <span className="text-sm font-medium text-muted-foreground bg-secondary px-3 py-1 rounded-full">
-            {signatures?.length ?? 0} entries
+          <span className="text-sm font-semibold text-primary bg-primary/10 border border-primary/20 px-3 py-1 rounded-full">
+            {sigCount}
           </span>
         </div>
 
         {isLoadingSignatures ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-64 rounded-xl" />
             ))}
           </div>
         ) : signatures && signatures.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {signatures.map((sig) => (
               <Card
                 key={sig.id}
                 className="overflow-hidden border-border/40 shadow-sm bg-card/50 hover:bg-card transition-colors duration-300"
               >
-                <div className="aspect-[2/1] w-full border-b border-border/30 p-4 flex items-center justify-center bg-background/50 relative">
+                {/* Signature image */}
+                <div className="aspect-[2/1] w-full border-b border-border/30 p-3 flex items-center justify-center bg-background/50 relative">
                   <div
                     className="absolute inset-0 opacity-[0.03] pointer-events-none"
                     style={{
@@ -302,25 +399,23 @@ export function UserSignaturePage() {
                     }}
                   />
                   <img
-                    src={sig.signature_data_url}
-                    alt={`Signature by ${sig.signer_name}`}
+                    src={sig.signatureDataUrl}
+                    alt={`Signature by ${sig.signerName}`}
                     className="max-w-full max-h-full object-contain filter dark:invert dark:hue-rotate-180"
                     draggable={false}
                   />
                 </div>
-                <CardContent className="p-6 space-y-4">
+                {/* Signer info */}
+                <CardContent className="p-5 space-y-3">
                   <div>
-                    <h4 className="font-serif font-bold text-lg text-primary">{sig.signer_name}</h4>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {format(new Date(sig.created_at), "MMMM d, yyyy")}
+                    <h4 className="font-serif font-bold text-base text-primary leading-tight">{sig.signerName}</h4>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {format(new Date(sig.createdAt), "MMMM d, yyyy")}
                     </p>
                   </div>
                   {sig.message && (
-                    <div className="relative">
-                      <span className="text-4xl text-primary/10 font-serif absolute -top-4 -left-2 select-none">
-                        "
-                      </span>
-                      <p className="text-foreground italic font-serif leading-relaxed relative z-10 pl-4">
+                    <div className="relative pl-4 border-l-2 border-primary/20">
+                      <p className="text-sm text-foreground/80 italic font-serif leading-relaxed">
                         {sig.message}
                       </p>
                     </div>
@@ -330,10 +425,10 @@ export function UserSignaturePage() {
             ))}
           </div>
         ) : (
-          <div className="py-20 text-center border-2 border-dashed border-border/60 rounded-2xl bg-card/20">
+          <div className="py-16 text-center border-2 border-dashed border-border/60 rounded-2xl bg-card/20">
             <p className="text-xl font-serif text-muted-foreground mb-2">No signatures yet.</p>
             <p className="text-sm text-muted-foreground">
-              Be the first to sign {user.full_name}'s book!
+              Be the first to sign {user.fullName}'s book!
             </p>
           </div>
         )}

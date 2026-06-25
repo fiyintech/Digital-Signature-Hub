@@ -20,6 +20,9 @@ router.get("/users/search", async (req, res) => {
       username: usersTable.username,
       school: usersTable.school,
       country: usersTable.country,
+      bio: usersTable.bio,
+      graduationYear: usersTable.graduationYear,
+      photoUrl: usersTable.photoUrl,
       createdAt: usersTable.createdAt,
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
@@ -35,6 +38,7 @@ router.get("/users/search", async (req, res) => {
         : undefined
     )
     .groupBy(usersTable.id)
+    .orderBy(usersTable.createdAt)
     .limit(20);
 
   res.json(
@@ -44,6 +48,10 @@ router.get("/users/search", async (req, res) => {
       username: u.username,
       school: u.school ?? null,
       country: u.country ?? null,
+      bio: u.bio ?? null,
+      graduationYear: u.graduationYear ?? null,
+      photoUrl: u.photoUrl ?? null,
+      signatureCount: u.signatureCount,
       createdAt: u.createdAt.toISOString(),
     }))
   );
@@ -52,11 +60,11 @@ router.get("/users/search", async (req, res) => {
 router.post("/users", async (req, res) => {
   const parse = CreateUserBody.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "Invalid request body" });
+    res.status(400).json({ error: "Invalid request body", details: parse.error.issues });
     return;
   }
 
-  const { fullName, username, school, country } = parse.data;
+  const { fullName, username, school, country, bio, graduationYear, photoUrl } = parse.data;
 
   const existing = await db
     .select()
@@ -71,7 +79,15 @@ router.post("/users", async (req, res) => {
 
   const [user] = await db
     .insert(usersTable)
-    .values({ fullName, username: username.toLowerCase(), school: school ?? null, country: country ?? null })
+    .values({
+      fullName,
+      username: username.toLowerCase(),
+      school: school ?? null,
+      country: country ?? null,
+      bio: bio ?? null,
+      graduationYear: graduationYear ?? null,
+      photoUrl: photoUrl ?? null,
+    })
     .returning();
 
   res.status(201).json({
@@ -80,7 +96,11 @@ router.post("/users", async (req, res) => {
     username: user.username,
     school: user.school ?? null,
     country: user.country ?? null,
+    bio: user.bio ?? null,
+    graduationYear: user.graduationYear ?? null,
+    photoUrl: user.photoUrl ?? null,
     createdAt: user.createdAt.toISOString(),
+    signatureCount: 0,
   });
 });
 
@@ -100,6 +120,9 @@ router.get("/users/:username", async (req, res) => {
       username: usersTable.username,
       school: usersTable.school,
       country: usersTable.country,
+      bio: usersTable.bio,
+      graduationYear: usersTable.graduationYear,
+      photoUrl: usersTable.photoUrl,
       createdAt: usersTable.createdAt,
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
@@ -120,6 +143,9 @@ router.get("/users/:username", async (req, res) => {
     username: row.username,
     school: row.school ?? null,
     country: row.country ?? null,
+    bio: row.bio ?? null,
+    graduationYear: row.graduationYear ?? null,
+    photoUrl: row.photoUrl ?? null,
     createdAt: row.createdAt.toISOString(),
     signatureCount: row.signatureCount,
   });

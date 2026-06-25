@@ -19,7 +19,7 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/create" component={CreateProfile} />
-          <Route path="/@:username" component={UserSignaturePage} />
+          <Route path="/:username" component={UserSignaturePage} />
           <Route component={NotFound} />
         </Switch>
       </main>

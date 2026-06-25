@@ -39,8 +39,9 @@ const signatureFormSchema = z.object({
 type SignatureFormValues = z.infer<typeof signatureFormSchema>;
 
 export function UserSignaturePage() {
-  const params = useParams();
-  const username = params.username as string;
+  const params = useParams<{ username: string }>();
+  // Route is /:username — strip leading "@" so "/@johndoe" → username "johndoe"
+  const username = (params.username ?? "").replace(/^@/, "");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hasSigned, setHasSigned] = useState(false);

@@ -199,7 +199,7 @@ export function UserSignaturePage() {
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                   <div className="space-y-2">
-                    <FormLabel className="text-base">Draw your signature</FormLabel>
+                    <label className="text-base font-medium leading-none">Draw your signature</label>
                     <SignatureCanvas
                       onCanvasChange={(dataUrl) =>
                         form.setValue("signatureDataUrl", dataUrl, { shouldValidate: true })

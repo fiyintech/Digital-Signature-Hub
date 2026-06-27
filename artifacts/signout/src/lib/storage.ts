@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-const BUCKET = "avatars";
+const BUCKET = "profile-images";
 const MAX_SIZE_MB = 5;
 
 export async function uploadProfilePhoto(file: File): Promise<string> {
@@ -18,7 +18,18 @@ export async function uploadProfilePhoto(file: File): Promise<string> {
     .from(BUCKET)
     .upload(path, file, { upsert: false, contentType: file.type });
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (
+      error.message.toLowerCase().includes("bucket") ||
+      error.message.toLowerCase().includes("not found") ||
+      (error as { statusCode?: string }).statusCode === "404"
+    ) {
+      throw new Error(
+        'Photo storage is not set up yet. Please create a public Supabase Storage bucket named "profile-images".'
+      );
+    }
+    throw new Error(error.message);
+  }
 
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   return data.publicUrl;

@@ -21,6 +21,13 @@ export interface User {
   school?: string | null;
   /** @nullable */
   country?: string | null;
+  /** @nullable */
+  bio?: string | null;
+  /** @nullable */
+  graduationYear?: number | null;
+  /** @nullable */
+  photoUrl?: string | null;
+  plan?: string;
   createdAt: string;
 }
 
@@ -32,6 +39,13 @@ export interface UserWithStats {
   school?: string | null;
   /** @nullable */
   country?: string | null;
+  /** @nullable */
+  bio?: string | null;
+  /** @nullable */
+  graduationYear?: number | null;
+  /** @nullable */
+  photoUrl?: string | null;
+  plan?: string;
   createdAt: string;
   signatureCount: number;
 }
@@ -46,6 +60,10 @@ export interface UserInput {
   username: string;
   school?: string;
   country?: string;
+  bio?: string;
+  graduationYear?: number;
+  photoUrl?: string;
+  plan?: string;
 }
 
 export interface Signature {

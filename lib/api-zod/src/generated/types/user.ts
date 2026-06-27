@@ -14,5 +14,12 @@ export interface User {
   school?: string | null;
   /** @nullable */
   country?: string | null;
+  /** @nullable */
+  bio?: string | null;
+  /** @nullable */
+  graduationYear?: number | null;
+  /** @nullable */
+  photoUrl?: string | null;
+  plan?: string;
   createdAt: string;
 }

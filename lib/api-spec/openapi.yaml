@@ -189,6 +189,14 @@ components:
           type: ["string", "null"]
         country:
           type: ["string", "null"]
+        bio:
+          type: ["string", "null"]
+        graduationYear:
+          type: ["integer", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        plan:
+          type: string
         createdAt:
           type: string
       required:
@@ -210,6 +218,14 @@ components:
           type: ["string", "null"]
         country:
           type: ["string", "null"]
+        bio:
+          type: ["string", "null"]
+        graduationYear:
+          type: ["integer", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        plan:
+          type: string
         createdAt:
           type: string
         signatureCount:
@@ -234,6 +250,14 @@ components:
         school:
           type: string
         country:
+          type: string
+        bio:
+          type: string
+        graduationYear:
+          type: integer
+        photoUrl:
+          type: string
+        plan:
           type: string
       required:
         - fullName

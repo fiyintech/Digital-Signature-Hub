@@ -34,7 +34,7 @@ export const SearchUsersResponseItem = zod.object({
   "bio": zod.string().nullish(),
   "graduationYear": zod.number().nullish(),
   "photoUrl": zod.string().nullish(),
-  "signatureCount": zod.number(),
+  "plan": zod.string().optional(),
   "createdAt": zod.string()
 })
 export const SearchUsersResponse = zod.array(SearchUsersResponseItem)
@@ -45,6 +45,7 @@ export const SearchUsersResponse = zod.array(SearchUsersResponseItem)
  */
 
 
+
 export const createUserBodyUsernameRegExp = new RegExp('^[a-zA-Z0-9_]+$');
 
 
@@ -53,9 +54,10 @@ export const CreateUserBody = zod.object({
   "username": zod.string().min(1).regex(createUserBodyUsernameRegExp),
   "school": zod.string().optional(),
   "country": zod.string().optional(),
-  "bio": zod.string().max(200).optional(),
-  "graduationYear": zod.number().int().min(1900).max(2100).optional(),
-  "photoUrl": zod.string().url().optional(),
+  "bio": zod.string().optional(),
+  "graduationYear": zod.number().optional(),
+  "photoUrl": zod.string().optional(),
+  "plan": zod.string().optional()
 })
 
 
@@ -75,6 +77,7 @@ export const GetUserByUsernameResponse = zod.object({
   "bio": zod.string().nullish(),
   "graduationYear": zod.number().nullish(),
   "photoUrl": zod.string().nullish(),
+  "plan": zod.string().optional(),
   "createdAt": zod.string(),
   "signatureCount": zod.number()
 })
@@ -104,8 +107,14 @@ export const CreateSignatureParams = zod.object({
   "username": zod.coerce.string()
 })
 
+
+
+
+
 export const CreateSignatureBody = zod.object({
   "signerName": zod.string().min(1),
   "message": zod.string().optional(),
   "signatureDataUrl": zod.string().min(1)
 })
+
+

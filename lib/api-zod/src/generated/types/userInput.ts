@@ -16,4 +16,8 @@ export interface UserInput {
   username: string;
   school?: string;
   country?: string;
+  bio?: string;
+  graduationYear?: number;
+  photoUrl?: string;
+  plan?: string;
 }

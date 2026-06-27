@@ -40,9 +40,9 @@ export async function getProfile(username) {
 export async function checkUsernameAvailable(username) {
   try {
     await apiGet(`/api/users/${encodeURIComponent(username.toLowerCase())}`);
-    return false; // user exists → taken
+    return false;
   } catch {
-    return true; // 404 or error → available
+    return true;
   }
 }
 
@@ -56,4 +56,43 @@ export async function createProfile({ fullName, username, school, country, bio, 
     ...(graduationYear ? { graduationYear: Number(graduationYear) } : {}),
     ...(photoUrl ? { photoUrl } : {}),
   });
+}
+
+export async function adminGetProfiles(token) {
+  const res = await fetch(`${BASE}/api/admin/profiles`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function adminDeleteProfile(token, id) {
+  const res = await fetch(`${BASE}/api/admin/profiles/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function adminUpdateProfile(token, id, data) {
+  const res = await fetch(`${BASE}/api/admin/profiles/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+  return res.json();
 }

@@ -1,16 +1,56 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Search, PenLine, BookOpen } from "lucide-react";
+import {
+  Search, PenLine, BookOpen, Star, Check, Shield,
+  Zap, Infinity, MessageCircle, Mail, BadgeCheck, QrCode,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { searchProfiles } from "@/lib/profiles";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 function avatarUrl(fullName: string) {
   return `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(fullName)}&backgroundColor=1e3a5f&fontColor=ffffff&radius=50`;
 }
+
+const STANDARD_FEATURES = [
+  "Personalized digital sign-out board",
+  "Unlimited handwritten signatures",
+  "Personalized profile page",
+  "Public shareable link",
+  "Mobile-friendly design",
+  "Lifetime access",
+  "Fast delivery",
+];
+
+const PREMIUM_EXTRAS = [
+  "Premium board design",
+  "Custom background / theme",
+  "Featured board (optional)",
+  "Priority creation",
+  "QR code for easy sharing",
+  "Profile verification badge (optional)",
+];
+
+const TRUST_BADGES = [
+  { icon: Shield, label: "Secure Payment" },
+  { icon: Zap, label: "Fast Delivery" },
+  { icon: Infinity, label: "Lifetime Access" },
+  { icon: PenLine, label: "Unlimited Signatures" },
+];
+
+const CHECKLIST = [
+  "Full Name",
+  "Secondary School / High School",
+  "Graduation Year",
+  "Country",
+  "A clear profile photo",
+  "A short bio (optional)",
+];
 
 export function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -23,6 +63,7 @@ export function Home() {
 
   return (
     <div className="container max-w-5xl mx-auto px-4 py-12 md:py-24 space-y-16">
+      {/* ── Hero ── */}
       <div className="text-center space-y-6 max-w-2xl mx-auto">
         <h1 className="text-5xl md:text-7xl font-serif font-bold tracking-tight text-primary">
           Leave your mark.
@@ -42,6 +83,7 @@ export function Home() {
         </div>
       </div>
 
+      {/* ── Search ── */}
       <div className="max-w-xl mx-auto relative">
         <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-muted-foreground">
           <Search className="h-5 w-5" />
@@ -56,6 +98,7 @@ export function Home() {
         />
       </div>
 
+      {/* ── Profile Grid ── */}
       <div className="max-w-4xl mx-auto">
         <div className="space-y-6">
           <h2 className="text-2xl font-serif font-semibold text-primary">
@@ -152,6 +195,183 @@ export function Home() {
             )}
           </div>
         </div>
+      </div>
+
+      <Separator />
+
+      {/* ── Pricing ── */}
+      <div className="space-y-10">
+        <div className="text-center space-y-3">
+          <h2 className="text-3xl md:text-4xl font-serif font-bold text-primary">Get your SignOut board</h2>
+          <p className="text-muted-foreground text-lg font-serif italic">
+            Choose the plan that's right for you.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+          {/* Standard */}
+          <Card className="border-border/50 shadow-md flex flex-col">
+            <CardContent className="p-7 flex flex-col flex-1">
+              <div className="mb-5">
+                <div className="text-2xl mb-1">🎓</div>
+                <h3 className="text-xl font-serif font-bold text-foreground">Standard Board</h3>
+                <div className="mt-3 flex items-baseline gap-1">
+                  <span className="text-4xl font-bold text-primary">₦1,000</span>
+                </div>
+              </div>
+
+              <ul className="space-y-2.5 flex-1 mb-7">
+                {STANDARD_FEATURES.map((feat) => (
+                  <li key={feat} className="flex items-start gap-2.5 text-sm text-foreground/80">
+                    <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                    {feat}
+                  </li>
+                ))}
+              </ul>
+
+              <a
+                href="https://wa.me/2347080991051"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 w-full items-center justify-center rounded-md border border-primary bg-background px-6 text-sm font-semibold text-primary shadow-sm transition-colors hover:bg-primary hover:text-primary-foreground"
+              >
+                Get Started
+              </a>
+            </CardContent>
+          </Card>
+
+          {/* Premium */}
+          <Card className="border-primary shadow-lg flex flex-col relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/60 via-primary to-primary/60" />
+            <CardContent className="p-7 flex flex-col flex-1">
+              <div className="mb-5">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-2xl">⭐</span>
+                  <Badge className="bg-primary text-primary-foreground text-xs font-semibold">
+                    Most Popular
+                  </Badge>
+                </div>
+                <h3 className="text-xl font-serif font-bold text-foreground">Premium Board</h3>
+                <div className="mt-3 flex items-baseline gap-1">
+                  <span className="text-4xl font-bold text-primary">₦2,000</span>
+                </div>
+              </div>
+
+              <p className="text-sm text-muted-foreground mb-4 font-medium">Everything in Standard, plus:</p>
+
+              <ul className="space-y-2.5 flex-1 mb-7">
+                {[...STANDARD_FEATURES, ...PREMIUM_EXTRAS].map((feat, i) => (
+                  <li key={feat} className={`flex items-start gap-2.5 text-sm ${i >= STANDARD_FEATURES.length ? "text-foreground font-medium" : "text-foreground/70"}`}>
+                    <Check className={`h-4 w-4 mt-0.5 flex-shrink-0 ${i >= STANDARD_FEATURES.length ? "text-primary" : "text-primary/50"}`} />
+                    {feat}
+                  </li>
+                ))}
+              </ul>
+
+              <a
+                href="https://wa.me/2347080991051"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90"
+              >
+                Go Premium
+              </a>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* ── Contact / Order ── */}
+      <div className="max-w-2xl mx-auto space-y-8">
+        <div className="text-center space-y-2">
+          <h2 className="text-2xl md:text-3xl font-serif font-bold text-primary">
+            Need Your Own Sign-Out Board?
+          </h2>
+          <p className="text-muted-foreground">
+            Pay and contact the admin to get your personalized board created.
+          </p>
+        </div>
+
+        {/* Bank details */}
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="p-6 space-y-4">
+            <h3 className="font-semibold text-foreground">Payment Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Bank Name</p>
+                <p className="font-semibold text-foreground">OPAY</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Account Number</p>
+                <p className="font-semibold text-foreground font-mono">8106191702</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Account Name</p>
+                <p className="font-semibold text-foreground">FIYINFOLUWA KAMSIYOCHUKWU AKINYEMI</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Contact buttons */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <a
+            href="https://wa.me/2347080991051"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-green-500 text-white font-semibold text-base shadow hover:bg-green-600 transition-colors px-6"
+          >
+            <MessageCircle className="h-5 w-5" />
+            Chat on WhatsApp
+          </a>
+          <a
+            href="mailto:akinyemifiyinfoluwa1@gmail.com"
+            className="flex-1 inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-border bg-background font-medium text-sm hover:bg-muted transition-colors px-6"
+          >
+            <Mail className="h-4 w-4" />
+            akinyemifiyinfoluwa1@gmail.com
+          </a>
+        </div>
+
+        {/* Trust badges */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {TRUST_BADGES.map(({ icon: Icon, label }) => (
+            <div
+              key={label}
+              className="flex flex-col items-center gap-2 p-3 rounded-xl bg-primary/5 border border-primary/10 text-center"
+            >
+              <Icon className="h-5 w-5 text-primary" />
+              <span className="text-xs font-medium text-foreground/80">{label}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Delivery note */}
+        <div className="p-4 rounded-xl bg-muted/60 border border-border/50 text-sm text-muted-foreground text-center leading-relaxed">
+          Your personalized SignOut board will be created after payment confirmation. Most boards are delivered within 24 hours.
+        </div>
+
+        {/* Checklist */}
+        <Card className="border-border/50">
+          <CardContent className="p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <BadgeCheck className="h-5 w-5 text-primary" />
+              <h3 className="font-semibold text-foreground">Before contacting the admin, prepare:</h3>
+            </div>
+            <ul className="space-y-2">
+              {CHECKLIST.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-foreground/80">
+                  <div className="h-5 w-5 rounded-full border-2 border-primary/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="h-2 w-2 rounded-full bg-primary/40" />
+                  </div>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

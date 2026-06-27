@@ -10,14 +10,15 @@ import { Home } from "@/pages/home";
 import { CreateProfile } from "@/pages/create-profile";
 import { UserSignaturePage } from "@/pages/user-signature-page";
 import { AdminLogin } from "@/pages/admin-login";
+import { AdminProfiles } from "@/pages/admin-profiles";
 
 const queryClient = new QueryClient();
 
-function ProtectedCreate() {
+function ProtectedAdmin({ children }: { children: React.ReactNode }) {
   const { isAdmin, isVerifying } = useAdmin();
   if (isVerifying) return null;
   if (!isAdmin) return <Redirect to="/admin" />;
-  return <CreateProfile />;
+  return <>{children}</>;
 }
 
 function Router() {
@@ -28,7 +29,16 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/admin" component={AdminLogin} />
-          <Route path="/create" component={ProtectedCreate} />
+          <Route path="/admin/profiles">
+            <ProtectedAdmin>
+              <AdminProfiles />
+            </ProtectedAdmin>
+          </Route>
+          <Route path="/create">
+            <ProtectedAdmin>
+              <CreateProfile />
+            </ProtectedAdmin>
+          </Route>
           <Route path="/:username" component={UserSignaturePage} />
           <Route component={NotFound} />
         </Switch>

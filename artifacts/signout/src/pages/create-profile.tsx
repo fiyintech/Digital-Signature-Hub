@@ -207,10 +207,10 @@ export function CreateProfile() {
                   name="school"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>School (Optional)</FormLabel>
+                      <FormLabel>Secondary School / High School (Optional)</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="University of..."
+                          placeholder="Secondary School / High School..."
                           className="bg-background"
                           {...field}
                           data-testid="input-school"

@@ -5,6 +5,11 @@ import { GetSignaturesParams, CreateSignatureParams, CreateSignatureBody } from 
 
 const router = Router();
 
+const rateLimitMap = new Map<string, number>();
+const RATE_LIMIT_MS = 5 * 60 * 1000;
+const MAX_MESSAGE_LENGTH = 500;
+const MAX_SIGNER_NAME_LENGTH = 100;
+
 router.get("/users/:username/signatures", async (req, res) => {
   const parse = GetSignaturesParams.safeParse(req.params);
   if (!parse.success) {
@@ -58,6 +63,37 @@ router.post("/users/:username/signatures", async (req, res) => {
   const { username } = paramParse.data;
   const { signerName, message, signatureDataUrl } = bodyParse.data;
 
+  if (!signerName || signerName.trim().length === 0) {
+    res.status(400).json({ error: "Signer name cannot be empty." });
+    return;
+  }
+  if (signerName.length > MAX_SIGNER_NAME_LENGTH) {
+    res.status(400).json({ error: `Name must be ${MAX_SIGNER_NAME_LENGTH} characters or less.` });
+    return;
+  }
+  if (message && message.length > MAX_MESSAGE_LENGTH) {
+    res.status(400).json({ error: `Message must be ${MAX_MESSAGE_LENGTH} characters or less.` });
+    return;
+  }
+  if (!signatureDataUrl || signatureDataUrl.trim().length < 100) {
+    res.status(400).json({ error: "Signature cannot be empty. Please draw something." });
+    return;
+  }
+
+  const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
+  const rateLimitKey = `${ip}:${username.toLowerCase()}`;
+  const lastSubmission = rateLimitMap.get(rateLimitKey);
+  const now = Date.now();
+
+  if (lastSubmission && now - lastSubmission < RATE_LIMIT_MS) {
+    const waitSecs = Math.ceil((RATE_LIMIT_MS - (now - lastSubmission)) / 1000);
+    const waitMins = Math.ceil(waitSecs / 60);
+    res.status(429).json({
+      error: `You've already signed recently. Please wait ${waitMins} minute${waitMins !== 1 ? "s" : ""} before signing again.`,
+    });
+    return;
+  }
+
   const [user] = await db
     .select()
     .from(usersTable)
@@ -78,6 +114,8 @@ router.post("/users/:username/signatures", async (req, res) => {
       signatureDataUrl,
     })
     .returning();
+
+  rateLimitMap.set(rateLimitKey, now);
 
   res.status(201).json({
     id: signature.id,

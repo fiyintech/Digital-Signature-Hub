@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, Loader2 } from "lucide-react";
+import { ShieldCheck, Loader2, Users, BookOpen, LogOut } from "lucide-react";
 
 export function AdminLogin() {
   const { isAdmin, login, logout } = useAdmin();
@@ -40,10 +40,16 @@ export function AdminLogin() {
             <CardDescription>You can create and manage profiles.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Button className="w-full" onClick={() => setLocation("/create")}>
+            <Button className="w-full gap-2" onClick={() => setLocation("/create")}>
+              <BookOpen className="h-4 w-4" />
               Create a Profile
             </Button>
-            <Button variant="outline" className="w-full" onClick={() => { logout(); setLocation("/"); }}>
+            <Button className="w-full gap-2" variant="secondary" onClick={() => setLocation("/admin/profiles")}>
+              <Users className="h-4 w-4" />
+              Manage Profiles
+            </Button>
+            <Button variant="outline" className="w-full gap-2" onClick={() => { logout(); setLocation("/"); }}>
+              <LogOut className="h-4 w-4" />
               Sign out of admin
             </Button>
           </CardContent>

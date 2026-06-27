@@ -5,6 +5,7 @@ interface AdminContextType {
   isVerifying: boolean;
   login: (password: string) => Promise<boolean>;
   logout: () => void;
+  getToken: () => string | null;
 }
 
 const AdminContext = createContext<AdminContextType>({
@@ -12,6 +13,7 @@ const AdminContext = createContext<AdminContextType>({
   isVerifying: true,
   login: async () => false,
   logout: () => {},
+  getToken: () => null,
 });
 
 const STORAGE_KEY = "signout_admin_token";
@@ -66,8 +68,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setIsAdmin(false);
   }, []);
 
+  const getToken = useCallback(() => {
+    return localStorage.getItem(STORAGE_KEY);
+  }, []);
+
   return (
-    <AdminContext.Provider value={{ isAdmin, isVerifying, login, logout }}>
+    <AdminContext.Provider value={{ isAdmin, isVerifying, login, logout, getToken }}>
       {children}
     </AdminContext.Provider>
   );

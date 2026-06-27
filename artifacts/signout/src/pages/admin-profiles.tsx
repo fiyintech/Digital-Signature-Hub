@@ -7,8 +7,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -18,7 +19,7 @@ import {
   DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Pencil, Trash2, Users, PenLine } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Users, PenLine, Star } from "lucide-react";
 
 type Profile = {
   id: number;
@@ -29,6 +30,7 @@ type Profile = {
   bio?: string | null;
   graduationYear?: number | null;
   photoUrl?: string | null;
+  plan: string;
   signatureCount: number;
   createdAt: string;
 };
@@ -40,6 +42,7 @@ type EditFormState = {
   bio: string;
   graduationYear: string;
   photoUrl: string;
+  plan: "standard" | "premium";
 };
 
 function avatarUrl(fullName: string) {
@@ -55,7 +58,7 @@ export function AdminProfiles() {
   const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
   const [editTarget, setEditTarget] = useState<Profile | null>(null);
   const [editForm, setEditForm] = useState<EditFormState>({
-    fullName: "", school: "", country: "", bio: "", graduationYear: "", photoUrl: "",
+    fullName: "", school: "", country: "", bio: "", graduationYear: "", photoUrl: "", plan: "standard",
   });
 
   if (isVerifying) return null;
@@ -87,7 +90,7 @@ export function AdminProfiles() {
   });
 
   const editMutation = useMutation({
-    mutationFn: (data: { id: number; fields: Partial<EditFormState> }) =>
+    mutationFn: (data: { id: number; fields: EditFormState }) =>
       adminUpdateProfile(token, data.id, {
         ...data.fields,
         graduationYear: data.fields.graduationYear || undefined,
@@ -112,6 +115,7 @@ export function AdminProfiles() {
       bio: profile.bio ?? "",
       graduationYear: profile.graduationYear ? String(profile.graduationYear) : "",
       photoUrl: profile.photoUrl ?? "",
+      plan: profile.plan === "premium" ? "premium" : "standard",
     });
   }
 
@@ -147,7 +151,10 @@ export function AdminProfiles() {
       ) : profiles && profiles.length > 0 ? (
         <div className="space-y-3">
           {profiles.map((profile) => (
-            <Card key={profile.id} className="border-border/40">
+            <Card
+              key={profile.id}
+              className={`border-border/40 ${profile.plan === "premium" ? "border-amber-300/60 bg-amber-50/30 dark:bg-amber-950/10" : ""}`}
+            >
               <CardContent className="p-4 flex items-center gap-4">
                 <img
                   src={profile.photoUrl || avatarUrl(profile.fullName)}
@@ -161,6 +168,12 @@ export function AdminProfiles() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-serif font-bold text-foreground">{profile.fullName}</span>
                     <span className="text-sm text-muted-foreground">@{profile.username}</span>
+                    {profile.plan === "premium" && (
+                      <Badge className="bg-amber-500 text-white text-xs gap-1 py-0">
+                        <Star className="h-2.5 w-2.5 fill-white" />
+                        Premium
+                      </Badge>
+                    )}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5 flex-wrap">
                     {profile.school && <span>{profile.school}</span>}
@@ -192,16 +205,12 @@ export function AdminProfiles() {
           ))}
         </div>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-center text-muted-foreground font-normal text-base">
-              No profiles found.
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        <div className="py-16 text-center border-2 border-dashed border-border/60 rounded-2xl">
+          <p className="text-muted-foreground font-medium">No profiles yet.</p>
+        </div>
       )}
 
-      {/* Delete confirmation dialog */}
+      {/* Delete confirmation */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -230,17 +239,41 @@ export function AdminProfiles() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Profile</DialogTitle>
-            <DialogDescription>
-              Update details for @{editTarget?.username}
-            </DialogDescription>
+            <DialogDescription>Update details for @{editTarget?.username}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            {/* Plan toggle */}
+            <div className="space-y-1.5">
+              <Label>Board Plan</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditForm((f) => ({ ...f, plan: "standard" }))}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg border-2 py-2 text-sm font-medium transition-all ${
+                    editForm.plan === "standard"
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-border hover:border-primary/40"
+                  }`}
+                >
+                  🎓 Standard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditForm((f) => ({ ...f, plan: "premium" }))}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg border-2 py-2 text-sm font-medium transition-all ${
+                    editForm.plan === "premium"
+                      ? "border-amber-500 bg-amber-50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400"
+                      : "border-border hover:border-amber-400/50"
+                  }`}
+                >
+                  <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                  Premium
+                </button>
+              </div>
+            </div>
             <div className="space-y-1.5">
               <Label>Full Name</Label>
-              <Input
-                value={editForm.fullName}
-                onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
-              />
+              <Input value={editForm.fullName} onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -293,7 +326,11 @@ export function AdminProfiles() {
             <Button variant="outline" onClick={() => setEditTarget(null)} disabled={editMutation.isPending}>
               Cancel
             </Button>
-            <Button onClick={submitEdit} disabled={editMutation.isPending || !editForm.fullName.trim()}>
+            <Button
+              onClick={submitEdit}
+              disabled={editMutation.isPending || !editForm.fullName.trim()}
+              className={editForm.plan === "premium" ? "bg-amber-500 hover:bg-amber-600 text-white" : ""}
+            >
               {editMutation.isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>

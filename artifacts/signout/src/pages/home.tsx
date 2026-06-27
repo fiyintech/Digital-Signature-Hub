@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import {
   Search, PenLine, BookOpen, Star, Check, Shield,
-  Zap, Infinity, MessageCircle, Mail, BadgeCheck, QrCode,
+  Zap, Infinity, MessageCircle, Mail, BadgeCheck,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { searchProfiles } from "@/lib/profiles";
@@ -51,6 +51,18 @@ const CHECKLIST = [
   "A clear profile photo",
   "A short bio (optional)",
 ];
+
+type UserCard = {
+  id: number;
+  fullName: string;
+  username: string;
+  school?: string | null;
+  country?: string | null;
+  graduationYear?: number | null;
+  photoUrl?: string | null;
+  plan?: string | null;
+  signatureCount: number;
+};
 
 export function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,64 +137,88 @@ export function Home() {
                 </Card>
               ))
             ) : users && users.length > 0 ? (
-              users.map((user: {
-                id: number; fullName: string; username: string;
-                school?: string | null; country?: string | null;
-                graduationYear?: number | null; photoUrl?: string | null;
-                signatureCount: number;
-              }) => (
-                <Link key={user.id} href={`/@${user.username}`}>
-                  <Card className="overflow-hidden border-border/40 shadow-sm hover:shadow-md transition-all duration-300 hover:border-primary/30 group cursor-pointer h-full flex flex-col bg-card/50 hover:bg-card">
-                    <CardContent className="p-6 flex flex-col h-full flex-1">
-                      <div className="flex items-center gap-3 mb-4">
-                        <img
-                          src={user.photoUrl || avatarUrl(user.fullName)}
-                          alt={user.fullName}
-                          className="h-12 w-12 rounded-full object-cover flex-shrink-0 ring-2 ring-border/40"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = avatarUrl(user.fullName);
-                          }}
-                        />
-                        <div className="min-w-0">
-                          <h3 className="font-serif font-bold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-1">
-                            {user.fullName}
-                          </h3>
-                          <p className="text-sm text-muted-foreground font-medium">
-                            @{user.username}
-                            {user.graduationYear && (
-                              <span className="ml-1.5 text-xs text-muted-foreground/70">· '{String(user.graduationYear).slice(-2)}</span>
+              (users as UserCard[]).map((user) => {
+                const isPremium = user.plan === "premium";
+                return (
+                  <Link key={user.id} href={`/@${user.username}`}>
+                    <Card className={`overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group cursor-pointer h-full flex flex-col ${
+                      isPremium
+                        ? "border-amber-300/60 bg-amber-50/20 dark:bg-amber-950/10 hover:border-amber-400"
+                        : "border-border/40 bg-card/50 hover:bg-card hover:border-primary/30"
+                    }`}>
+                      <CardContent className="p-6 flex flex-col h-full flex-1">
+                        <div className="flex items-center gap-3 mb-4">
+                          <div className="relative flex-shrink-0">
+                            <img
+                              src={user.photoUrl || avatarUrl(user.fullName)}
+                              alt={user.fullName}
+                              className={`h-12 w-12 rounded-full object-cover ring-2 ${
+                                isPremium ? "ring-amber-400/60" : "ring-border/40"
+                              }`}
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = avatarUrl(user.fullName);
+                              }}
+                            />
+                            {isPremium && (
+                              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 ring-1 ring-background">
+                                <Star className="h-2.5 w-2.5 fill-white text-white" />
+                              </span>
                             )}
-                          </p>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h3 className={`font-serif font-bold text-lg transition-colors line-clamp-1 ${
+                                isPremium
+                                  ? "text-amber-800 dark:text-amber-300 group-hover:text-amber-600"
+                                  : "text-foreground group-hover:text-primary"
+                              }`}>
+                                {user.fullName}
+                              </h3>
+                              {isPremium && (
+                                <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0 h-4 gap-0.5 flex-shrink-0">
+                                  ⭐
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-muted-foreground font-medium">
+                              @{user.username}
+                              {user.graduationYear && (
+                                <span className="ml-1.5 text-xs text-muted-foreground/70">· '{String(user.graduationYear).slice(-2)}</span>
+                              )}
+                            </p>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="mt-auto pt-4 space-y-1.5 border-t border-border/30">
-                        {user.school && (
-                          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/40 inline-block flex-shrink-0" />
-                            <span className="line-clamp-1">{user.school}</span>
+                        <div className="mt-auto pt-4 space-y-1.5 border-t border-border/30">
+                          {user.school && (
+                            <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <span className={`w-1.5 h-1.5 rounded-full inline-block flex-shrink-0 ${isPremium ? "bg-amber-400/60" : "bg-primary/40"}`} />
+                              <span className="line-clamp-1">{user.school}</span>
+                            </div>
+                          )}
+                          {user.country && (
+                            <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-secondary-foreground/30 inline-block flex-shrink-0" />
+                              <span className="line-clamp-1">{user.country}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between pt-2">
+                            <span className="text-xs text-muted-foreground">
+                              {user.signatureCount} {user.signatureCount === 1 ? "signature" : "signatures"}
+                            </span>
+                            <span className={`text-xs font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 ${
+                              isPremium ? "text-amber-600 dark:text-amber-400" : "text-primary"
+                            }`}>
+                              <PenLine className="h-3.5 w-3.5" />
+                              Sign &rarr;
+                            </span>
                           </div>
-                        )}
-                        {user.country && (
-                          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-secondary-foreground/30 inline-block flex-shrink-0" />
-                            <span className="line-clamp-1">{user.country}</span>
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between pt-2">
-                          <span className="text-xs text-muted-foreground">
-                            {user.signatureCount} {user.signatureCount === 1 ? "signature" : "signatures"}
-                          </span>
-                          <span className="text-xs font-medium text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <PenLine className="h-3.5 w-3.5" />
-                            Sign &rarr;
-                          </span>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })
             ) : (
               <div className="col-span-full py-12 text-center border-2 border-dashed border-border rounded-xl bg-card/30">
                 <p className="text-muted-foreground font-medium">No profiles found.</p>
@@ -219,7 +255,6 @@ export function Home() {
                   <span className="text-4xl font-bold text-primary">₦1,000</span>
                 </div>
               </div>
-
               <ul className="space-y-2.5 flex-1 mb-7">
                 {STANDARD_FEATURES.map((feat) => (
                   <li key={feat} className="flex items-start gap-2.5 text-sm text-foreground/80">
@@ -228,7 +263,6 @@ export function Home() {
                   </li>
                 ))}
               </ul>
-
               <a
                 href="https://wa.me/2347080991051"
                 target="_blank"
@@ -241,38 +275,33 @@ export function Home() {
           </Card>
 
           {/* Premium */}
-          <Card className="border-primary shadow-lg flex flex-col relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/60 via-primary to-primary/60" />
+          <Card className="border-amber-400/60 shadow-lg flex flex-col relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-300 via-amber-500 to-amber-300" />
             <CardContent className="p-7 flex flex-col flex-1">
               <div className="mb-5">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-2xl">⭐</span>
-                  <Badge className="bg-primary text-primary-foreground text-xs font-semibold">
-                    Most Popular
-                  </Badge>
+                  <Badge className="bg-amber-500 text-white text-xs font-semibold">Most Popular</Badge>
                 </div>
                 <h3 className="text-xl font-serif font-bold text-foreground">Premium Board</h3>
                 <div className="mt-3 flex items-baseline gap-1">
-                  <span className="text-4xl font-bold text-primary">₦2,000</span>
+                  <span className="text-4xl font-bold text-amber-600">₦2,000</span>
                 </div>
               </div>
-
               <p className="text-sm text-muted-foreground mb-4 font-medium">Everything in Standard, plus:</p>
-
               <ul className="space-y-2.5 flex-1 mb-7">
                 {[...STANDARD_FEATURES, ...PREMIUM_EXTRAS].map((feat, i) => (
                   <li key={feat} className={`flex items-start gap-2.5 text-sm ${i >= STANDARD_FEATURES.length ? "text-foreground font-medium" : "text-foreground/70"}`}>
-                    <Check className={`h-4 w-4 mt-0.5 flex-shrink-0 ${i >= STANDARD_FEATURES.length ? "text-primary" : "text-primary/50"}`} />
+                    <Check className={`h-4 w-4 mt-0.5 flex-shrink-0 ${i >= STANDARD_FEATURES.length ? "text-amber-500" : "text-primary/50"}`} />
                     {feat}
                   </li>
                 ))}
               </ul>
-
               <a
                 href="https://wa.me/2347080991051"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90"
+                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-amber-500 px-6 text-sm font-semibold text-white shadow transition-colors hover:bg-amber-600"
               >
                 Go Premium
               </a>

@@ -59,6 +59,7 @@ router.get("/admin/profiles", adminAuth, async (_req, res) => {
       bio: usersTable.bio,
       graduationYear: usersTable.graduationYear,
       photoUrl: usersTable.photoUrl,
+      plan: usersTable.plan,
       createdAt: usersTable.createdAt,
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
@@ -77,6 +78,7 @@ router.get("/admin/profiles", adminAuth, async (_req, res) => {
       bio: u.bio ?? null,
       graduationYear: u.graduationYear ?? null,
       photoUrl: u.photoUrl ?? null,
+      plan: u.plan ?? "standard",
       createdAt: u.createdAt.toISOString(),
       signatureCount: u.signatureCount,
     }))
@@ -108,15 +110,18 @@ router.put("/admin/profiles/:id", adminAuth, async (req, res) => {
     return;
   }
 
-  const { fullName, school, country, bio, graduationYear, photoUrl } = req.body as Record<string, string | undefined>;
+  const { fullName, school, country, bio, graduationYear, photoUrl, plan } =
+    req.body as Record<string, string | undefined>;
 
   const updateData: Record<string, unknown> = {};
   if (fullName !== undefined) updateData.fullName = fullName;
   if (school !== undefined) updateData.school = school || null;
   if (country !== undefined) updateData.country = country || null;
   if (bio !== undefined) updateData.bio = bio || null;
-  if (graduationYear !== undefined) updateData.graduationYear = graduationYear ? Number(graduationYear) : null;
+  if (graduationYear !== undefined)
+    updateData.graduationYear = graduationYear ? Number(graduationYear) : null;
   if (photoUrl !== undefined) updateData.photoUrl = photoUrl || null;
+  if (plan !== undefined) updateData.plan = plan === "premium" ? "premium" : "standard";
 
   const updated = await db
     .update(usersTable)
@@ -139,6 +144,7 @@ router.put("/admin/profiles/:id", adminAuth, async (req, res) => {
     bio: u.bio ?? null,
     graduationYear: u.graduationYear ?? null,
     photoUrl: u.photoUrl ?? null,
+    plan: u.plan ?? "standard",
     createdAt: u.createdAt.toISOString(),
   });
 });

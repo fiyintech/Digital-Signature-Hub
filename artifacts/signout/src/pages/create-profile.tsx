@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +45,7 @@ const formSchema = z.object({
     .refine((v) => !v || /^https?:\/\/.+/.test(v), {
       message: "Must be a valid URL starting with http:// or https://",
     }),
+  plan: z.enum(["standard", "premium"]).default("standard"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -64,6 +65,7 @@ export function CreateProfile() {
       bio: "",
       graduationYear: "",
       photoUrl: "",
+      plan: "standard",
     },
   });
 
@@ -87,6 +89,7 @@ export function CreateProfile() {
         bio: values.bio || undefined,
         graduationYear: values.graduationYear ? Number(values.graduationYear) : undefined,
         photoUrl: values.photoUrl || undefined,
+        plan: values.plan,
       });
 
       toast({
@@ -115,6 +118,7 @@ export function CreateProfile() {
   }
 
   const bioValue = form.watch("bio") ?? "";
+  const selectedPlan = form.watch("plan");
 
   return (
     <div className="container max-w-2xl mx-auto px-4 py-12 md:py-24">
@@ -133,6 +137,59 @@ export function CreateProfile() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+
+              {/* Plan selector */}
+              <FormField
+                control={form.control}
+                name="plan"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Board Plan</FormLabel>
+                    <div className="grid grid-cols-2 gap-3 mt-1">
+                      <button
+                        type="button"
+                        onClick={() => field.onChange("standard")}
+                        className={`relative flex flex-col items-start gap-1 rounded-xl border-2 p-4 text-left transition-all ${
+                          field.value === "standard"
+                            ? "border-primary bg-primary/5"
+                            : "border-border bg-background hover:border-primary/40"
+                        }`}
+                      >
+                        <span className="text-sm font-semibold text-foreground">🎓 Standard</span>
+                        <span className="text-xs text-muted-foreground">₦1,000</span>
+                        {field.value === "standard" && (
+                          <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => field.onChange("premium")}
+                        className={`relative flex flex-col items-start gap-1 rounded-xl border-2 p-4 text-left transition-all ${
+                          field.value === "premium"
+                            ? "border-amber-500 bg-amber-50 dark:bg-amber-950/20"
+                            : "border-border bg-background hover:border-amber-400/50"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                          <span className="text-sm font-semibold text-foreground">Premium</span>
+                        </div>
+                        <span className="text-xs text-muted-foreground">₦2,000</span>
+                        {field.value === "premium" && (
+                          <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-amber-500" />
+                        )}
+                      </button>
+                    </div>
+                    {selectedPlan === "premium" && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 font-medium">
+                        ⭐ Premium board — includes custom design, QR code, and verification badge.
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               {/* Photo URL */}
               <FormField
                 control={form.control}
@@ -286,11 +343,19 @@ export function CreateProfile() {
               <div className="pt-2">
                 <Button
                   type="submit"
-                  className="w-full h-12 text-base font-medium"
+                  className={`w-full h-12 text-base font-medium ${
+                    selectedPlan === "premium"
+                      ? "bg-amber-500 hover:bg-amber-600 text-white"
+                      : ""
+                  }`}
                   disabled={isSubmitting}
                   data-testid="button-submit-profile"
                 >
-                  {isSubmitting ? "Creating..." : "Create Profile"}
+                  {isSubmitting
+                    ? "Creating..."
+                    : selectedPlan === "premium"
+                    ? "⭐ Create Premium Profile"
+                    : "Create Profile"}
                 </Button>
               </div>
             </form>

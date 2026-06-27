@@ -23,6 +23,7 @@ router.get("/users/search", async (req, res) => {
       bio: usersTable.bio,
       graduationYear: usersTable.graduationYear,
       photoUrl: usersTable.photoUrl,
+      plan: usersTable.plan,
       createdAt: usersTable.createdAt,
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
@@ -51,6 +52,7 @@ router.get("/users/search", async (req, res) => {
       bio: u.bio ?? null,
       graduationYear: u.graduationYear ?? null,
       photoUrl: u.photoUrl ?? null,
+      plan: u.plan ?? "standard",
       signatureCount: u.signatureCount,
       createdAt: u.createdAt.toISOString(),
     }))
@@ -65,6 +67,7 @@ router.post("/users", async (req, res) => {
   }
 
   const { fullName, username, school, country, bio, graduationYear, photoUrl } = parse.data;
+  const plan = (req.body.plan === "premium" ? "premium" : "standard") as string;
 
   const existing = await db
     .select()
@@ -87,6 +90,7 @@ router.post("/users", async (req, res) => {
       bio: bio ?? null,
       graduationYear: graduationYear ?? null,
       photoUrl: photoUrl ?? null,
+      plan,
     })
     .returning();
 
@@ -99,6 +103,7 @@ router.post("/users", async (req, res) => {
     bio: user.bio ?? null,
     graduationYear: user.graduationYear ?? null,
     photoUrl: user.photoUrl ?? null,
+    plan: user.plan ?? "standard",
     createdAt: user.createdAt.toISOString(),
     signatureCount: 0,
   });
@@ -123,6 +128,7 @@ router.get("/users/:username", async (req, res) => {
       bio: usersTable.bio,
       graduationYear: usersTable.graduationYear,
       photoUrl: usersTable.photoUrl,
+      plan: usersTable.plan,
       createdAt: usersTable.createdAt,
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
@@ -146,6 +152,7 @@ router.get("/users/:username", async (req, res) => {
     bio: row.bio ?? null,
     graduationYear: row.graduationYear ?? null,
     photoUrl: row.photoUrl ?? null,
+    plan: row.plan ?? "standard",
     createdAt: row.createdAt.toISOString(),
     signatureCount: row.signatureCount,
   });

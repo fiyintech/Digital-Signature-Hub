@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PhotoUpload } from "@/components/photo-upload";
 import { checkUsernameAvailable, createProfile } from "@/lib/profiles";
 
 const currentYear = new Date().getFullYear();
@@ -36,15 +37,10 @@ const formSchema = z.object({
   graduationYear: z
     .string()
     .optional()
-    .refine((v) => !v || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= currentYear + 10), {
-      message: "Enter a valid 4-digit year.",
-    }),
-  photoUrl: z
-    .string()
-    .optional()
-    .refine((v) => !v || /^https?:\/\/.+/.test(v), {
-      message: "Must be a valid URL starting with http:// or https://",
-    }),
+    .refine(
+      (v) => !v || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= currentYear + 10),
+      { message: "Enter a valid 4-digit year." }
+    ),
   plan: z.enum(["standard", "premium"]).default("standard"),
 });
 
@@ -54,6 +50,7 @@ export function CreateProfile() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -64,7 +61,6 @@ export function CreateProfile() {
       country: "",
       bio: "",
       graduationYear: "",
-      photoUrl: "",
       plan: "standard",
     },
   });
@@ -88,7 +84,7 @@ export function CreateProfile() {
         country: values.country || undefined,
         bio: values.bio || undefined,
         graduationYear: values.graduationYear ? Number(values.graduationYear) : undefined,
-        photoUrl: values.photoUrl || undefined,
+        photoUrl: photoUrl || undefined,
         plan: values.plan,
       });
 
@@ -138,6 +134,16 @@ export function CreateProfile() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
+              {/* Profile photo upload */}
+              <div className="flex flex-col items-center pt-2 pb-2">
+                <PhotoUpload
+                  currentUrl={photoUrl}
+                  onUpload={(url) => setPhotoUrl(url)}
+                  onClear={() => setPhotoUrl(null)}
+                  size={112}
+                />
+              </div>
+
               {/* Plan selector */}
               <FormField
                 control={form.control}
@@ -185,28 +191,6 @@ export function CreateProfile() {
                         ⭐ Premium board — includes custom design, QR code, and verification badge.
                       </p>
                     )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Photo URL */}
-              <FormField
-                control={form.control}
-                name="photoUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Profile Photo URL (Optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://example.com/photo.jpg"
-                        className="bg-background"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Link to a photo. Leave blank to use an auto-generated avatar.
-                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

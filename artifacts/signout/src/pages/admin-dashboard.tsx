@@ -24,6 +24,7 @@ import {
   Pencil, Trash2, Users, PenLine, Star, Search,
   LogOut, Plus, ShieldCheck,
 } from "lucide-react";
+import { PhotoUpload } from "@/components/photo-upload";
 
 type Profile = {
   id: number;
@@ -438,12 +439,12 @@ export function AdminDashboard() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Photo URL</Label>
-              <Input
-                value={editForm.photoUrl}
-                onChange={(e) => setEditForm((f) => ({ ...f, photoUrl: e.target.value }))}
-                placeholder="https://..."
+            <div className="flex flex-col items-center pt-1 pb-1">
+              <PhotoUpload
+                currentUrl={editForm.photoUrl || null}
+                onUpload={(url) => setEditForm((f) => ({ ...f, photoUrl: url }))}
+                onClear={() => setEditForm((f) => ({ ...f, photoUrl: "" }))}
+                size={96}
               />
             </div>
           </div>

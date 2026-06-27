@@ -1,0 +1,135 @@
+# SignOut Improvements (Preserve Existing Functionality)
+
+Implement the following improvements **without breaking any existing functionality**.
+
+**Important instructions:**
+
+* Reuse existing components whenever possible.
+* Minimize unnecessary file changes.
+* Do not rewrite working code.
+* Preserve the existing Supabase integration, routing, database schema, profile creation, signature saving, and public profile pages.
+* After completing the changes, test the application and automatically fix any issues introduced.
+
+## 1. Anti-Spam
+
+Prevent:
+
+* Empty signatures
+* Duplicate submissions
+* Excessively long messages
+
+Limit one submission per visitor every few minutes.
+
+## 2. Admin Profile Management
+
+Implement an admin management system.
+
+The admin can:
+
+* View all profiles
+* Edit profiles
+* Delete profiles
+
+When a profile is deleted:
+
+* Delete all associated signatures automatically.
+* Remove it from search results.
+* Remove it from the homepage.
+
+Display a confirmation dialog before deletion.
+
+## 3. Terminology
+
+Replace every occurrence of "University" or "College" with "Secondary School / High School".
+
+Update:
+
+* Labels
+* Placeholders
+* Headings
+* Descriptions
+* Helper text
+* Validation messages
+* Profile fields
+
+Only change displayed wording.
+Do not modify application logic or styling.
+
+## 4. Homepage Pricing & Contact
+
+Create two modern pricing cards.
+
+### 🎓 Standard Board — ₦1,000
+
+Includes:
+
+* Personalized digital sign-out board
+* Unlimited handwritten signatures
+* Personalized profile page
+* Public shareable link
+* Mobile-friendly design
+* Lifetime access
+* Fast delivery
+
+Button:
+**Get Started**
+
+---
+
+### ⭐ Premium Board — ₦2,000
+
+Everything in Standard plus:
+
+* Premium board design
+* Custom background/theme
+* Featured board (optional)
+* Priority creation
+* QR code for easy sharing
+* Profile verification badge (optional)
+
+Highlight this plan with a "Most Popular" badge.
+
+Button:
+**Go Premium**
+
+---
+
+Below the pricing cards, create a professional "Need Your Own Sign-Out Board?" section.
+
+Display:
+
+Bank Name: OPAY
+
+Account Name: FIYINFOLUWA KAMSIYOCHUKWU AKINYEMI
+
+Account Number: 8106191702
+
+WhatsApp:
++2347080991051
+
+Email:
+[akinyemifiyinfoluwa1@gmail.com](mailto:akinyemifiyinfoluwa1@gmail.com)
+
+Create a large green "Chat on WhatsApp" button linking to:
+
+https://wa.me/2347080991051
+
+Display trust badges:
+
+* Secure Payment
+* Fast Delivery
+* Lifetime Access
+* Unlimited Signatures
+
+Display this note:
+
+"Your personalized SignOut board will be created after payment confirmation. Most boards are delivered within 24 hours."
+
+Add a "Before contacting the admin, prepare:" section listing:
+
+* Full Name
+* Secondary School / High School
+* Graduation Year
+* Country
+* A clear profile photo
+* A short bio (optional)

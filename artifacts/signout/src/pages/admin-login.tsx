@@ -5,14 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, Loader2, Users, BookOpen, LogOut } from "lucide-react";
+import { ShieldCheck, Loader2 } from "lucide-react";
 
 export function AdminLogin() {
-  const { isAdmin, login, logout } = useAdmin();
+  const { isAdmin, login } = useAdmin();
   const [, setLocation] = useLocation();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  if (isAdmin) {
+    setLocation("/admin");
+    return null;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -21,52 +26,22 @@ export function AdminLogin() {
     const ok = await login(password);
     setLoading(false);
     if (ok) {
-      setLocation("/");
+      setLocation("/admin");
     } else {
       setError("Incorrect password.");
       setPassword("");
     }
   }
 
-  if (isAdmin) {
-    return (
-      <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-900">
-              <ShieldCheck className="h-6 w-6 text-green-600 dark:text-green-400" />
-            </div>
-            <CardTitle>Admin mode active</CardTitle>
-            <CardDescription>You can create and manage profiles.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button className="w-full gap-2" onClick={() => setLocation("/create")}>
-              <BookOpen className="h-4 w-4" />
-              Create a Profile
-            </Button>
-            <Button className="w-full gap-2" variant="secondary" onClick={() => setLocation("/admin/profiles")}>
-              <Users className="h-4 w-4" />
-              Manage Profiles
-            </Button>
-            <Button variant="outline" className="w-full gap-2" onClick={() => { logout(); setLocation("/"); }}>
-              <LogOut className="h-4 w-4" />
-              Sign out of admin
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+      <Card className="w-full max-w-sm shadow-md">
+        <CardHeader className="text-center space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <ShieldCheck className="h-6 w-6 text-primary" />
           </div>
-          <CardTitle>Admin access</CardTitle>
-          <CardDescription>Enter your admin password to continue.</CardDescription>
+          <CardTitle className="text-xl">Admin login</CardTitle>
+          <CardDescription>Enter your password to access the admin dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -78,6 +53,7 @@ export function AdminLogin() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoFocus
+                autoComplete="current-password"
                 disabled={loading}
                 placeholder="••••••••"
               />

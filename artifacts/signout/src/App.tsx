@@ -10,14 +10,14 @@ import { Home } from "@/pages/home";
 import { CreateProfile } from "@/pages/create-profile";
 import { UserSignaturePage } from "@/pages/user-signature-page";
 import { AdminLogin } from "@/pages/admin-login";
-import { AdminProfiles } from "@/pages/admin-profiles";
+import { AdminDashboard } from "@/pages/admin-dashboard";
 
 const queryClient = new QueryClient();
 
-function ProtectedAdmin({ children }: { children: React.ReactNode }) {
+function RequireAdmin({ children }: { children: React.ReactNode }) {
   const { isAdmin, isVerifying } = useAdmin();
   if (isVerifying) return null;
-  if (!isAdmin) return <Redirect to="/admin" />;
+  if (!isAdmin) return <Redirect to="/admin/login" />;
   return <>{children}</>;
 }
 
@@ -27,18 +27,28 @@ function Router() {
       <Header />
       <main className="flex-1">
         <Switch>
+          {/* Public routes */}
           <Route path="/" component={Home} />
-          <Route path="/admin" component={AdminLogin} />
-          <Route path="/admin/profiles">
-            <ProtectedAdmin>
-              <AdminProfiles />
-            </ProtectedAdmin>
+          <Route path="/admin/login" component={AdminLogin} />
+
+          {/* Protected admin routes */}
+          <Route path="/admin">
+            <RequireAdmin>
+              <AdminDashboard />
+            </RequireAdmin>
           </Route>
           <Route path="/create">
-            <ProtectedAdmin>
+            <RequireAdmin>
               <CreateProfile />
-            </ProtectedAdmin>
+            </RequireAdmin>
           </Route>
+
+          {/* Legacy redirect — old /admin/profiles URL */}
+          <Route path="/admin/profiles">
+            <Redirect to="/admin" />
+          </Route>
+
+          {/* Public profile pages */}
           <Route path="/:username" component={UserSignaturePage} />
           <Route component={NotFound} />
         </Switch>

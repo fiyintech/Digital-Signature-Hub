@@ -79,6 +79,7 @@ router.get("/admin/profiles", adminAuth, async (_req, res) => {
       graduationYear: u.graduationYear ?? null,
       photoUrl: u.photoUrl ?? null,
       plan: u.plan ?? "standard",
+      theme: u.theme ?? null,
       createdAt: u.createdAt.toISOString(),
       signatureCount: u.signatureCount,
     }))
@@ -110,7 +111,7 @@ router.put("/admin/profiles/:id", adminAuth, async (req, res) => {
     return;
   }
 
-  const { fullName, school, country, bio, graduationYear, photoUrl, plan } =
+  const { fullName, school, country, bio, graduationYear, photoUrl, plan, theme } =
     req.body as Record<string, string | undefined>;
 
   const updateData: Record<string, unknown> = {};
@@ -122,6 +123,7 @@ router.put("/admin/profiles/:id", adminAuth, async (req, res) => {
     updateData.graduationYear = graduationYear ? Number(graduationYear) : null;
   if (photoUrl !== undefined) updateData.photoUrl = photoUrl || null;
   if (plan !== undefined) updateData.plan = plan === "premium" ? "premium" : "standard";
+  if (theme !== undefined) updateData.theme = theme || null;
 
   const updated = await db
     .update(usersTable)
@@ -145,6 +147,7 @@ router.put("/admin/profiles/:id", adminAuth, async (req, res) => {
     graduationYear: u.graduationYear ?? null,
     photoUrl: u.photoUrl ?? null,
     plan: u.plan ?? "standard",
+    theme: u.theme ?? null,
     createdAt: u.createdAt.toISOString(),
   });
 });

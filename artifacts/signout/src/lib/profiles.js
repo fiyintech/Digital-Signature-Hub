@@ -47,7 +47,7 @@ export async function checkUsernameAvailable(username) {
 }
 
 export async function createProfile({
-  fullName, username, school, country, bio, graduationYear, photoUrl, plan,
+  fullName, username, school, country, bio, graduationYear, photoUrl, plan, theme,
 }) {
   return apiPost("/api/users", {
     fullName,
@@ -58,6 +58,7 @@ export async function createProfile({
     ...(graduationYear ? { graduationYear: Number(graduationYear) } : {}),
     ...(photoUrl ? { photoUrl } : {}),
     plan: plan || "standard",
+    ...(theme ? { theme } : {}),
   });
 }
 

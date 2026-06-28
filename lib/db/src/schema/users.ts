@@ -12,6 +12,7 @@ export const usersTable = pgTable("users", {
   graduationYear: integer("graduation_year"),
   photoUrl: text("photo_url"),
   plan: text("plan").default("standard").notNull(),
+  theme: text("theme"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

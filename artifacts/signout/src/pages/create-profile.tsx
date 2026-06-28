@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PhotoUpload } from "@/components/photo-upload";
+import { ThemePicker } from "@/components/theme-picker";
 import { checkUsernameAvailable, createProfile } from "@/lib/profiles";
 
 const currentYear = new Date().getFullYear();
@@ -51,6 +52,7 @@ export function CreateProfile() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [selectedTheme, setSelectedTheme] = useState("default");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -86,6 +88,7 @@ export function CreateProfile() {
         graduationYear: values.graduationYear ? Number(values.graduationYear) : undefined,
         photoUrl: photoUrl || undefined,
         plan: values.plan,
+        theme: values.plan === "premium" ? selectedTheme : undefined,
       });
 
       toast({
@@ -195,6 +198,16 @@ export function CreateProfile() {
                   </FormItem>
                 )}
               />
+
+              {/* Theme picker (always visible, locked for standard) */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium leading-none">Board Theme</label>
+                <ThemePicker
+                  selectedTheme={selectedPlan === "premium" ? selectedTheme : "default"}
+                  onSelect={(id) => setSelectedTheme(id)}
+                  isPremium={selectedPlan === "premium"}
+                />
+              </div>
 
               <FormField
                 control={form.control}

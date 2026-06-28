@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Pencil, Trash2, Users, PenLine, Star } from "lucide-react";
+import { ThemePicker } from "@/components/theme-picker";
 
 type Profile = {
   id: number;
@@ -31,6 +32,7 @@ type Profile = {
   graduationYear?: number | null;
   photoUrl?: string | null;
   plan: string;
+  theme?: string | null;
   signatureCount: number;
   createdAt: string;
 };
@@ -43,6 +45,7 @@ type EditFormState = {
   graduationYear: string;
   photoUrl: string;
   plan: "standard" | "premium";
+  theme: string;
 };
 
 function avatarUrl(fullName: string) {
@@ -58,7 +61,7 @@ export function AdminProfiles() {
   const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
   const [editTarget, setEditTarget] = useState<Profile | null>(null);
   const [editForm, setEditForm] = useState<EditFormState>({
-    fullName: "", school: "", country: "", bio: "", graduationYear: "", photoUrl: "", plan: "standard",
+    fullName: "", school: "", country: "", bio: "", graduationYear: "", photoUrl: "", plan: "standard", theme: "default",
   });
 
   if (isVerifying) return null;
@@ -94,6 +97,7 @@ export function AdminProfiles() {
       adminUpdateProfile(token, data.id, {
         ...data.fields,
         graduationYear: data.fields.graduationYear || undefined,
+        theme: data.fields.plan === "premium" ? data.fields.theme : undefined,
       }),
     onSuccess: () => {
       toast({ title: "Profile updated" });
@@ -116,6 +120,7 @@ export function AdminProfiles() {
       graduationYear: profile.graduationYear ? String(profile.graduationYear) : "",
       photoUrl: profile.photoUrl ?? "",
       plan: profile.plan === "premium" ? "premium" : "standard",
+      theme: profile.theme ?? "default",
     });
   }
 
@@ -319,6 +324,14 @@ export function AdminProfiles() {
                 value={editForm.photoUrl}
                 onChange={(e) => setEditForm((f) => ({ ...f, photoUrl: e.target.value }))}
                 placeholder="https://..."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Board Theme</Label>
+              <ThemePicker
+                selectedTheme={editForm.plan === "premium" ? editForm.theme : "default"}
+                onSelect={(id) => setEditForm((f) => ({ ...f, theme: id }))}
+                isPremium={editForm.plan === "premium"}
               />
             </div>
           </div>

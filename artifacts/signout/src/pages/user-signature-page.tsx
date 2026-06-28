@@ -12,6 +12,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getProfile } from "@/lib/profiles";
 import { getSignatures, createSignature } from "@/lib/signatures";
 import { useToast } from "@/hooks/use-toast";
+import { getTheme } from "@/lib/themes";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +45,7 @@ type Profile = {
   bio?: string | null; graduationYear?: number | null;
   photoUrl?: string | null; signatureCount: number;
   plan?: string | null;
+  theme?: string | null;
   createdAt: string;
 };
 
@@ -84,6 +86,36 @@ function ShareButton({ username }: { username: string }) {
       {copied ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
       {copied ? "Copied!" : "Share"}
     </Button>
+  );
+}
+
+function ConfettiDots() {
+  const dots = [
+    { top: "8%", left: "5%", color: "#f59e0b", size: 10, rotate: 20 },
+    { top: "12%", left: "92%", color: "#ef4444", size: 8, rotate: -15 },
+    { top: "3%", left: "50%", color: "#8b5cf6", size: 12, rotate: 45 },
+    { top: "18%", left: "78%", color: "#10b981", size: 7, rotate: 30 },
+    { top: "6%", left: "22%", color: "#3b82f6", size: 9, rotate: -30 },
+    { top: "15%", left: "60%", color: "#f97316", size: 8, rotate: 60 },
+    { top: "22%", left: "10%", color: "#ec4899", size: 7, rotate: -20 },
+    { top: "10%", left: "38%", color: "#06b6d4", size: 11, rotate: 15 },
+  ];
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      {dots.map((d, i) => (
+        <div
+          key={i}
+          className="absolute opacity-60"
+          style={{
+            top: d.top, left: d.left,
+            width: d.size, height: d.size,
+            backgroundColor: d.color,
+            borderRadius: i % 2 === 0 ? "50%" : "2px",
+            transform: `rotate(${d.rotate}deg)`,
+          }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -138,6 +170,7 @@ export function UserSignaturePage() {
   }
 
   const isPremium = user?.plan === "premium";
+  const theme = getTheme(user?.theme, isPremium);
 
   if (isLoadingUser) {
     return (
@@ -179,8 +212,13 @@ export function UserSignaturePage() {
   const sigCount = signatures?.length ?? user.signatureCount ?? 0;
 
   return (
-    <div className={`min-h-screen ${isPremium ? "bg-gradient-to-b from-amber-50/40 to-background dark:from-amber-950/10" : ""}`}>
-      <div className="container max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-12">
+    <div className="min-h-screen relative" style={theme.pageStyle ? { background: undefined } : undefined}>
+      {theme.pageStyle && (
+        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: theme.pageStyle, backgroundSize: "100% 600px", backgroundRepeat: "no-repeat" }} />
+      )}
+      {theme.hasConfetti && <ConfettiDots />}
+
+      <div className="relative container max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-12">
 
         {/* ── Profile Hero ── */}
         <div className="flex flex-col items-center gap-5 text-center">
@@ -189,18 +227,12 @@ export function UserSignaturePage() {
             <img
               src={user.photoUrl || avatarUrl(user.fullName)}
               alt={user.fullName}
-              className={`h-28 w-28 md:h-32 md:w-32 rounded-full object-cover shadow-xl ${
-                isPremium
-                  ? "ring-4 ring-amber-400 ring-offset-2 ring-offset-background"
-                  : "ring-4 ring-background"
-              }`}
+              className={`h-28 w-28 md:h-32 md:w-32 rounded-full object-cover shadow-xl ${theme.avatarRing}`}
               onError={(e) => {
                 (e.target as HTMLImageElement).src = avatarUrl(user.fullName);
               }}
             />
-            <div className={`absolute -bottom-1 -right-1 rounded-full p-1.5 ring-2 ring-background ${
-              isPremium ? "bg-amber-500" : "bg-primary"
-            }`}>
+            <div className={`absolute -bottom-1 -right-1 rounded-full p-1.5 ring-2 ring-background ${theme.penDot}`}>
               <PenLine className="h-3.5 w-3.5 text-white" />
             </div>
           </div>
@@ -208,13 +240,11 @@ export function UserSignaturePage() {
           {/* Name & username */}
           <div className="space-y-1">
             <div className="flex items-center justify-center gap-2 flex-wrap">
-              <h1 className={`text-3xl md:text-5xl font-serif font-bold tracking-tight ${
-                isPremium ? "text-amber-700 dark:text-amber-400" : "text-primary"
-              }`}>
+              <h1 className={`text-3xl md:text-5xl font-serif font-bold tracking-tight ${theme.heading}`}>
                 {user.fullName}
               </h1>
               {isPremium && (
-                <Badge className="bg-amber-500 text-white gap-1 text-sm py-0.5">
+                <Badge className={theme.badgeCls}>
                   <Star className="h-3 w-3 fill-white" />
                   Premium
                 </Badge>
@@ -233,11 +263,7 @@ export function UserSignaturePage() {
           {/* Metadata pills */}
           <div className="flex flex-wrap justify-center gap-2 text-sm text-muted-foreground">
             {user.graduationYear && (
-              <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold ${
-                isPremium
-                  ? "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
-                  : "bg-primary/10 text-primary"
-              }`}>
+              <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold ${theme.yearPill}`}>
                 <GraduationCap className="h-4 w-4" />
                 <span>Class of {user.graduationYear}</span>
               </div>
@@ -262,13 +288,9 @@ export function UserSignaturePage() {
 
           {/* Signature counter + share */}
           <div className="flex items-center gap-4 pt-1">
-            <div className={`flex items-center gap-2 border px-4 py-2 rounded-full ${
-              isPremium
-                ? "bg-amber-50 dark:bg-amber-950/20 border-amber-300/50"
-                : "bg-primary/5 border-primary/20"
-            }`}>
-              <PenLine className={`h-4 w-4 ${isPremium ? "text-amber-600" : "text-primary"}`} />
-              <span className={`text-sm font-semibold ${isPremium ? "text-amber-700 dark:text-amber-400" : "text-primary"}`}>
+            <div className={`flex items-center gap-2 border px-4 py-2 rounded-full ${theme.sigRow}`}>
+              <PenLine className={`h-4 w-4 ${theme.sigRowIcon}`} />
+              <span className={`text-sm font-semibold ${theme.sigRowText}`}>
                 {sigCount} {sigCount === 1 ? "signature" : "signatures"}
               </span>
             </div>
@@ -277,19 +299,17 @@ export function UserSignaturePage() {
         </div>
 
         {/* ── QR Code Share Card ── */}
-        <QrShareCard username={user.username} isPremium={isPremium} />
+        <QrShareCard username={user.username} isPremium={isPremium} qrFgColor={theme.qrFg} />
 
         {/* ── Sign the Book ── */}
         <div className="max-w-2xl mx-auto w-full">
           {hasSigned ? (
-            <Card className={`shadow-md ${isPremium ? "border-amber-300/50 bg-amber-50/50 dark:bg-amber-950/10" : "border-primary/20 bg-primary/5"}`}>
+            <Card className={`shadow-md ${theme.cardBorder} bg-card/60`}>
               <CardContent className="p-10 md:p-14 text-center space-y-5">
-                <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${
-                  isPremium ? "bg-amber-100 dark:bg-amber-900/30 text-amber-600" : "bg-primary/10 text-primary"
-                }`}>
+                <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${theme.yearPill}`}>
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
-                <h3 className={`text-2xl font-serif font-semibold ${isPremium ? "text-amber-700 dark:text-amber-400" : "text-primary"}`}>
+                <h3 className={`text-2xl font-serif font-semibold ${theme.formHead}`}>
                   Signature added!
                 </h3>
                 <p className="text-muted-foreground">
@@ -317,20 +337,12 @@ export function UserSignaturePage() {
               </CardContent>
             </Card>
           ) : (
-            <Card className={`shadow-lg relative overflow-hidden ${
-              isPremium
-                ? "border-amber-300/60 bg-card/80 backdrop-blur-sm"
-                : "border-border/50 bg-card/80 backdrop-blur-sm"
-            }`}>
-              <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${
-                isPremium
-                  ? "from-amber-300/40 via-amber-500/80 to-amber-300/40"
-                  : "from-primary/40 via-primary/80 to-primary/40"
-              }`} />
+            <Card className={`shadow-lg relative overflow-hidden ${theme.cardBorder} bg-card/80 backdrop-blur-sm`}>
+              <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${theme.cardStripe}`} />
               <CardContent className="p-5 md:p-8 space-y-7">
                 <div className="flex items-center gap-3 border-b border-border/40 pb-4">
-                  <PenTool className={`h-5 w-5 ${isPremium ? "text-amber-600" : "text-primary"}`} />
-                  <h2 className={`text-xl font-serif font-semibold ${isPremium ? "text-amber-700 dark:text-amber-400" : "text-primary"}`}>
+                  <PenTool className={`h-5 w-5 ${theme.formIcon}`} />
+                  <h2 className={`text-xl font-serif font-semibold ${theme.formHead}`}>
                     Leave a mark
                   </h2>
                 </div>
@@ -396,9 +408,7 @@ export function UserSignaturePage() {
 
                     <Button
                       type="submit"
-                      className={`w-full h-12 text-base font-medium ${
-                        isPremium ? "bg-amber-500 hover:bg-amber-600 text-white" : ""
-                      }`}
+                      className={`w-full h-12 text-base font-medium ${theme.button}`}
                       disabled={submitSignature.isPending}
                       data-testid="button-submit-signature"
                     >
@@ -416,14 +426,10 @@ export function UserSignaturePage() {
         {/* ── Signature Gallery ── */}
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className={`text-2xl font-serif font-bold ${isPremium ? "text-amber-700 dark:text-amber-400" : "text-primary"}`}>
+            <h2 className={`text-2xl font-serif font-bold ${theme.galleryHead}`}>
               Signatures
             </h2>
-            <span className={`text-sm font-semibold border px-3 py-1 rounded-full ${
-              isPremium
-                ? "text-amber-700 dark:text-amber-400 bg-amber-100/60 dark:bg-amber-900/20 border-amber-300/50"
-                : "text-primary bg-primary/10 border-primary/20"
-            }`}>
+            <span className={`text-sm font-semibold border px-3 py-1 rounded-full ${theme.galleryCount}`}>
               {sigCount}
             </span>
           </div>
@@ -439,11 +445,7 @@ export function UserSignaturePage() {
               {signatures.map((sig) => (
                 <Card
                   key={sig.id}
-                  className={`overflow-hidden shadow-sm transition-colors duration-300 ${
-                    isPremium
-                      ? "border-amber-200/50 hover:bg-amber-50/30 dark:hover:bg-amber-950/10 bg-card/50"
-                      : "border-border/40 hover:bg-card bg-card/50"
-                  }`}
+                  className={`overflow-hidden shadow-sm transition-colors duration-300 ${theme.sigCard} ${theme.sigCardHover}`}
                 >
                   <div className="aspect-[2/1] w-full border-b border-border/30 p-3 flex items-center justify-center bg-background/50 relative">
                     <div
@@ -461,9 +463,7 @@ export function UserSignaturePage() {
                   </div>
                   <CardContent className="p-5 space-y-3">
                     <div>
-                      <h4 className={`font-serif font-bold text-base leading-tight ${
-                        isPremium ? "text-amber-700 dark:text-amber-400" : "text-primary"
-                      }`}>
+                      <h4 className={`font-serif font-bold text-base leading-tight ${theme.sigNameText}`}>
                         {sig.signerName}
                       </h4>
                       <p className="text-xs text-muted-foreground mt-0.5">
@@ -471,7 +471,7 @@ export function UserSignaturePage() {
                       </p>
                     </div>
                     {sig.message && (
-                      <div className={`relative pl-4 border-l-2 ${isPremium ? "border-amber-300/50" : "border-primary/20"}`}>
+                      <div className={`relative pl-4 border-l-2 ${theme.msgBorder}`}>
                         <p className="text-sm text-foreground/80 italic font-serif leading-relaxed">
                           {sig.message}
                         </p>

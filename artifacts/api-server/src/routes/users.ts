@@ -68,6 +68,7 @@ router.post("/users", async (req, res) => {
 
   const { fullName, username, school, country, bio, graduationYear, photoUrl } = parse.data;
   const plan = (req.body.plan === "premium" ? "premium" : "standard") as string;
+  const theme = typeof req.body.theme === "string" ? req.body.theme : null;
 
   const existing = await db
     .select()
@@ -91,6 +92,7 @@ router.post("/users", async (req, res) => {
       graduationYear: graduationYear ?? null,
       photoUrl: photoUrl ?? null,
       plan,
+      theme,
     })
     .returning();
 
@@ -104,6 +106,7 @@ router.post("/users", async (req, res) => {
     graduationYear: user.graduationYear ?? null,
     photoUrl: user.photoUrl ?? null,
     plan: user.plan ?? "standard",
+    theme: user.theme ?? null,
     createdAt: user.createdAt.toISOString(),
     signatureCount: 0,
   });
@@ -129,6 +132,7 @@ router.get("/users/:username", async (req, res) => {
       graduationYear: usersTable.graduationYear,
       photoUrl: usersTable.photoUrl,
       plan: usersTable.plan,
+      theme: usersTable.theme,
       createdAt: usersTable.createdAt,
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
@@ -153,6 +157,7 @@ router.get("/users/:username", async (req, res) => {
     graduationYear: row.graduationYear ?? null,
     photoUrl: row.photoUrl ?? null,
     plan: row.plan ?? "standard",
+    theme: row.theme ?? null,
     createdAt: row.createdAt.toISOString(),
     signatureCount: row.signatureCount,
   });

@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 interface QrShareCardProps {
   username: string;
   isPremium: boolean;
+  qrFgColor?: string;
 }
 
-export function QrShareCard({ username, isPremium }: QrShareCardProps) {
+export function QrShareCard({ username, isPremium, qrFgColor = "#1e3a5f" }: QrShareCardProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const boardUrl = `${window.location.origin}/@${username}`;
 
@@ -69,7 +70,7 @@ export function QrShareCard({ username, isPremium }: QrShareCardProps) {
                 value={boardUrl}
                 size={148}
                 bgColor="#ffffff"
-                fgColor="#1e3a5f"
+                fgColor={qrFgColor}
                 level="M"
                 marginSize={0}
               />

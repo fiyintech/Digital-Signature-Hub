@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { SignatureCanvas } from "@/components/signature-canvas";
+import { QrShareCard } from "@/components/qr-share-card";
 
 function avatarUrl(fullName: string) {
   return `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(fullName)}&backgroundColor=1e3a5f&fontColor=ffffff&radius=50`;
@@ -274,6 +275,9 @@ export function UserSignaturePage() {
             <ShareButton username={user.username} />
           </div>
         </div>
+
+        {/* ── QR Code Share Card ── */}
+        <QrShareCard username={user.username} isPremium={isPremium} />
 
         {/* ── Sign the Book ── */}
         <div className="max-w-2xl mx-auto w-full">

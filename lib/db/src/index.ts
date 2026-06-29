@@ -10,7 +10,15 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+});
+
+pool.on("error", (err) => {
+  console.error("[db] idle client error:", err.message, "code:", (err as NodeJS.ErrnoException).code);
+});
+
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";

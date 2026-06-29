@@ -33,7 +33,7 @@ router.get("/users/:username/signatures", async (req, res) => {
   const signatures = await db
     .select()
     .from(signaturesTable)
-    .where(eq(signaturesTable.userId, user.id))
+    .where(eq(signaturesTable.profileUsername, user.username))
     .orderBy(desc(signaturesTable.createdAt));
 
   res.json(
@@ -108,7 +108,7 @@ router.post("/users/:username/signatures", async (req, res) => {
   const [signature] = await db
     .insert(signaturesTable)
     .values({
-      userId: user.id,
+      profileUsername: user.username,
       signerName,
       message: message ?? null,
       signatureDataUrl,

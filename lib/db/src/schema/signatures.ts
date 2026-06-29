@@ -1,15 +1,17 @@
-import { pgTable, text, serial, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, doublePrecision } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { usersTable } from "./users";
 
 export const signaturesTable = pgTable("signatures", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileUsername: text("profile_username").notNull(),
   signerName: text("signer_name").notNull(),
   message: text("message"),
   signatureDataUrl: text("signature_data_url").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  positionX: doublePrecision("position_x"),
+  positionY: doublePrecision("position_y"),
+  userId: uuid("user_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const insertSignatureSchema = createInsertSchema(signaturesTable).omit({ id: true, createdAt: true });

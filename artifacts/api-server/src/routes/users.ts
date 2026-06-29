@@ -28,7 +28,7 @@ router.get("/users/search", async (req, res) => {
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
     .from(usersTable)
-    .leftJoin(signaturesTable, eq(signaturesTable.userId, usersTable.id))
+    .leftJoin(signaturesTable, eq(signaturesTable.profileUsername, usersTable.username))
     .where(
       q
         ? or(
@@ -137,7 +137,7 @@ router.get("/users/:username", async (req, res) => {
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
     .from(usersTable)
-    .leftJoin(signaturesTable, eq(signaturesTable.userId, usersTable.id))
+    .leftJoin(signaturesTable, eq(signaturesTable.profileUsername, usersTable.username))
     .where(eq(usersTable.username, username.toLowerCase()))
     .groupBy(usersTable.id)
     .limit(1);

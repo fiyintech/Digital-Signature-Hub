@@ -60,11 +60,12 @@ router.get("/admin/profiles", adminAuth, async (_req, res) => {
       graduationYear: usersTable.graduationYear,
       photoUrl: usersTable.photoUrl,
       plan: usersTable.plan,
+      theme: usersTable.theme,
       createdAt: usersTable.createdAt,
       signatureCount: sql<number>`cast(count(${signaturesTable.id}) as int)`,
     })
     .from(usersTable)
-    .leftJoin(signaturesTable, eq(signaturesTable.userId, usersTable.id))
+    .leftJoin(signaturesTable, eq(signaturesTable.profileUsername, usersTable.username))
     .groupBy(usersTable.id)
     .orderBy(usersTable.createdAt);
 
@@ -87,29 +88,28 @@ router.get("/admin/profiles", adminAuth, async (_req, res) => {
 });
 
 router.delete("/admin/profiles/:id", adminAuth, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (isNaN(id)) {
-    res.status(400).json({ error: "Invalid profile ID" });
-    return;
-  }
+  const id = req.params.id;
 
-  await db.delete(signaturesTable).where(eq(signaturesTable.userId, id));
-  const deleted = await db.delete(usersTable).where(eq(usersTable.id, id)).returning();
+  // Delete signatures linked to this profile's username first
+  const [profile] = await db
+    .select({ username: usersTable.username })
+    .from(usersTable)
+    .where(eq(usersTable.id, id))
+    .limit(1);
 
-  if (deleted.length === 0) {
+  if (!profile) {
     res.status(404).json({ error: "Profile not found" });
     return;
   }
+
+  await db.delete(signaturesTable).where(eq(signaturesTable.profileUsername, profile.username));
+  await db.delete(usersTable).where(eq(usersTable.id, id));
 
   res.json({ success: true });
 });
 
 router.put("/admin/profiles/:id", adminAuth, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (isNaN(id)) {
-    res.status(400).json({ error: "Invalid profile ID" });
-    return;
-  }
+  const id = req.params.id;
 
   const { fullName, school, country, bio, graduationYear, photoUrl, plan, theme } =
     req.body as Record<string, string | undefined>;

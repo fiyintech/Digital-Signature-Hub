@@ -1,9 +1,9 @@
-import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const usersTable = pgTable("users", {
-  id: serial("id").primaryKey(),
+export const usersTable = pgTable("profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
   fullName: text("full_name").notNull(),
   username: text("username").notNull().unique(),
   school: text("school"),
